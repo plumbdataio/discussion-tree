@@ -2,7 +2,7 @@
 // entirely OUT of the broker's own process. mermaid.parse needs a DOM (DOMPurify),
 // which happy-dom's GlobalRegistrator supplies — but registering clobbers 20+
 // globals (fetch / URL / setTimeout / AbortController / ...). Doing that in the
-// broker once broke it (470MB + slow /api; reverted in 86d2970). So it lives
+// broker once broke it (470MB + slow /api; reverted in b26c033). So it lives
 // here instead: the broker (broker/mermaid-validate.ts) spawns this child,
 // streams newline-delimited JSON requests {id, source} on stdin, and reads
 // {id, ok, error} back on stdout. All the pollution dies with this child.
