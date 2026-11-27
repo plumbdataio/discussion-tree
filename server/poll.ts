@@ -159,7 +159,7 @@ export async function pollAndPushMessages(mcp: Server): Promise<void> {
       const reminderParts: string[] = [];
       if (kind === "user_input_relay" && msg.board_id && msg.node_id) {
         reminderParts.push(
-          `[discussion-tree] Also mirror your reply via post_to_node(board_id="${msg.board_id}", node_id="${msg.node_id}", status=…). Even when this message calls for work, REPLY FIRST (CLI + post_to_node) and THEN start — especially when it is a question that sets the direction, or something you could begin acting on: the user is waiting on your answer and generally prefers to confirm before you proceed.`,
+          `[discussion-tree] Also mirror your reply via post_to_node(board_id="${msg.board_id}", node_id="${msg.node_id}", status=…). Reply before you act: don't go quiet and act on your own reading of the message. Answer what you know now; if the answer needs a lookup, check first when it's quick, or say what you'll check — never guess and correct afterwards.`,
         );
         if (activeBoardLine) reminderParts.push(activeBoardLine);
       } else if (kind === "board_structure_request" && msg.board_id) {
@@ -195,7 +195,7 @@ export async function pollAndPushMessages(mcp: Server): Promise<void> {
       // (board / map / diagram) that produced a reply reminder.
       if ((msg as any).via_timer && reminderParts.length > 0) {
         reminderParts.push(
-          `[discussion-tree] DELIVERY = scheduled timer: the user queued this earlier to fire now, so they are very likely AWAY and not watching for a live back-and-forth. This OVERRIDES the "reply first, the user is waiting, confirm before you proceed" note above: do NOT stall waiting for confirmation. Do post your reply on the surface above (so it's there when they return), then carry out the work through to a sensible stopping point, making the reasonable calls yourself where you'd normally check in. Leave any genuine blockers / decisions as clearly-marked questions there for them to answer later.`,
+          `[discussion-tree] DELIVERY = scheduled timer: the user queued this earlier to fire now, so they are very likely AWAY and not watching for a live back-and-forth. This OVERRIDES the "reply before you act" note above: do NOT stall waiting for confirmation. Do post your reply on the surface above (so it's there when they return), then carry out the work through to a sensible stopping point, making the reasonable calls yourself where you'd normally check in. Leave any genuine blockers / decisions as clearly-marked questions there for them to answer later.`,
         );
       }
       // A verbosity override only makes sense on a turn that expects a reply
