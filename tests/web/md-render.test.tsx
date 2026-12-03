@@ -187,3 +187,29 @@ describe("MDView lone-asterisk paths", () => {
     expect(html("_i_")).toContain("<em>i</em>");
   });
 });
+
+describe("MDView <br> in messages", () => {
+  test("<br> inside a table cell becomes a line break", () => {
+    const out = html("| a | b |\n|---|---|\n| T1 x<br>T2 y | z |");
+    expect(out).toContain("T1 x<br/>T2 y");
+    expect(out).not.toContain("&lt;br&gt;");
+  });
+
+  test("<br/> and <br /> are accepted too, in prose as well", () => {
+    const out = html("one<br/>two<br />three");
+    expect((out.match(/<br\/>/g) || []).length).toBe(2);
+    expect(out).not.toContain("&lt;br");
+  });
+
+  test("other raw HTML still renders as text", () => {
+    const out = html("a <b>bold</b> <script>x</script>");
+    expect(out).not.toContain("<b>");
+    expect(out).not.toContain("<script>");
+  });
+
+  test("<br> inside code stays literal", () => {
+    const out = html("`a<br>b`\n\n```\nc<br>d\n```");
+    expect(out).toContain("<code>a&lt;br&gt;b</code>");
+    expect(out).toContain("c&lt;br&gt;d");
+  });
+});

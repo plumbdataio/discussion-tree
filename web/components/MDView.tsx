@@ -17,6 +17,7 @@ import { IssueIdLink } from "./IssueIdLink.tsx";
 // The same tight patterns as the code-span path keep placeholders (iss_xxx)
 // from becoming dead links.
 import { rehypeLinkifyIds } from "../utils/rehypeLinkifyIds.ts";
+import { rehypeBrTags } from "../utils/rehypeBrTags.ts";
 // Intrinsic dimensions for uploaded images, fed by the board load. Setting
 // width/height on the <img> lets the browser reserve the aspect-ratio box
 // before a lazy image loads — see the `img` renderer + web/utils/imageDims.ts.
@@ -65,7 +66,7 @@ function MDViewImpl({
           [remarkCjkFriendlyGfmStrikethrough, { singleTilde: false }],
           remarkBreaks,
         ]}
-        rehypePlugins={[rehypeLinkifyIds]}
+        rehypePlugins={[rehypeBrTags, rehypeLinkifyIds]}
         urlTransform={urlTransform}
         components={{
           a: ({ node, ...props }) => {
