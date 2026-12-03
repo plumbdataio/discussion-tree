@@ -4328,6 +4328,14 @@ body.concern-resizing * {
   flex: 0 0 auto;
 }
 
+/* Copy-link for the whole node, pushed to the header's right end, left of
+   the modal's close (X). */
+.node-modal-link {
+  margin-left: auto;
+  margin-right: 36px;
+  opacity: 0.75;
+}
+
 .node-modal-title {
   margin: 0;
   font-size: 18px;

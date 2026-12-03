@@ -1,12 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { X } from "lucide-react";
+import { X, Link2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Node, ThreadItem } from "../../shared/types.ts";
 import { MDView } from "./MDView.tsx";
 import { SenderName } from "./SenderName.tsx";
 import { ScrollToBottomButton } from "./ScrollToBottomButton.tsx";
 import { MessageActions } from "./MessageActions.tsx";
+import { nodeLinkPath } from "../utils/pendingJump.ts";
+import { copyAppLink } from "../utils/copyLink.ts";
 import { renderSystemMessage } from "./SystemMessage.tsx";
 import { getBoardIdFromUrl } from "../utils/url.ts";
 import { ThreadComposer } from "./ThreadComposer.tsx";
@@ -127,6 +129,13 @@ export function NodeModal({
           <span className={`status-badge status-${node.status}`}>
             {t([`node_status.${node.status}`, node.status])}
           </span>
+          <button
+            className="node-expand node-link node-modal-link"
+            title={t("deep_link.copy_node")}
+            onClick={() => copyAppLink(nodeLinkPath(node.board_id, node.id), t)}
+          >
+            <Link2 size={14} strokeWidth={1.75} />
+          </button>
         </div>
         <div className="node-modal-scroll" ref={threadRef}>
           {node.context && (

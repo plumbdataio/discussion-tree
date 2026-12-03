@@ -143,19 +143,21 @@ export function ItemCard({
             {t("item_card.mark_read_button")}
           </button>
         )}
-        <button
-          className="node-expand"
-          title={t("item_card.expand_node")}
-          onClick={() => setNodeExpanded(true)}
-        >
-          <Maximize2 size={14} strokeWidth={1.75} />
-        </button>
+        {/* Right to left: expand (rightmost), copy link — the same order as
+            each message's buttons. */}
         <button
           className="node-expand node-link"
           title={t("deep_link.copy_node")}
           onClick={() => copyAppLink(nodeLinkPath(node.board_id, node.id), t)}
         >
           <Link2 size={14} strokeWidth={1.75} />
+        </button>
+        <button
+          className="node-expand"
+          title={t("item_card.expand_node")}
+          onClick={() => setNodeExpanded(true)}
+        >
+          <Maximize2 size={14} strokeWidth={1.75} />
         </button>
       </div>
       {isActive && activity && <ActivityBadge activity={activity} />}
