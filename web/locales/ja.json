@@ -576,5 +576,12 @@
   "activity": {
     "clear_working_hint": "クリックで作業中の表示を消す",
     "clear_working_aria": "作業中の表示を消す"
+  },
+  "deep_link": {
+    "copy_node": "このノードへのリンクをコピー",
+    "copy_message": "このメッセージへのリンクをコピー",
+    "copied": "リンクをコピーしました",
+    "copy_failed": "リンクをコピーできませんでした",
+    "node_hidden": "リンク先のノードは、今の絞り込みでは表示されていません"
   }
 }

@@ -10,7 +10,7 @@
   "mcpServers": {
     "discussion-tree": {
       "command": "node",
-      "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/mcp-node.mjs", "--build", "fca38bc91754"]
+      "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/mcp-node.mjs", "--build", "5f538c00fa28"]
     }
   },
   "skills": ["./skills/"]

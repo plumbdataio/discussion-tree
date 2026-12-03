@@ -576,5 +576,12 @@
   "activity": {
     "clear_working_hint": "Click to clear the working indicator",
     "clear_working_aria": "Clear the working indicator"
+  },
+  "deep_link": {
+    "copy_node": "Copy link to this node",
+    "copy_message": "Copy link to this message",
+    "copied": "Link copied",
+    "copy_failed": "Could not copy the link",
+    "node_hidden": "The linked node is hidden by the current filter"
   }
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { takeDeepLink } from "./pendingJump.ts";
 
 // Lightweight client-side router. There are exactly three routes
 // (`/`, `/session/:id`, `/board/:id`) and a single SPA-style pageview swap
@@ -31,6 +32,9 @@ export function useRoute(): string {
 
 export function navigate(path: string) {
   if (typeof window === "undefined") return;
+  // A node / message deep link records its jump and navigates to the bare
+  // board path (an already-open board just consumes the jump).
+  path = takeDeepLink(path);
   if (window.location.pathname === path) return;
   window.history.pushState(null, "", path);
   window.dispatchEvent(new Event(ROUTE_CHANGE_EVENT));
@@ -92,6 +96,16 @@ export function installLastRouteResume() {
   rememberRoute();
   window.addEventListener("popstate", rememberRoute);
   window.addEventListener(ROUTE_CHANGE_EVENT, rememberRoute);
+}
+
+// A deep link opened from outside the app (address bar, another tab, a
+// pasted URL): record the jump and drop the query from the address.
+export function takeInitialDeepLink() {
+  if (typeof window === "undefined") return;
+  const { pathname, search } = window.location;
+  if (!search) return;
+  const bare = takeDeepLink(pathname + search);
+  if (bare !== pathname + search) window.history.replaceState(null, "", bare);
 }
 
 let installed = false;

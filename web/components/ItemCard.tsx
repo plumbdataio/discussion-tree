@@ -1,13 +1,15 @@
 import React, { useCallback, useRef, useState } from "react";
 import { ScheduledPinned } from "./ScheduledPinned.tsx";
 import { confirmBeforeSend } from "../utils/timerConfirm.ts";
-import { Maximize2 } from "lucide-react";
+import { Maximize2, Link2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Activity, Node, ThreadItem } from "../../shared/types.ts";
 import { ActivityBadge } from "./ActivityBadge.tsx";
 import { MDView } from "./MDView.tsx";
 import { NodeModal } from "./NodeModal.tsx";
 import { ScrollToBottomButton } from "./ScrollToBottomButton.tsx";
+import { nodeLinkPath } from "../utils/pendingJump.ts";
+import { copyAppLink } from "../utils/copyLink.ts";
 import { ThreadComposer } from "./ThreadComposer.tsx";
 import { ThreadRows } from "./ThreadRows.tsx";
 import { getBoardIdFromUrl } from "../utils/url.ts";
@@ -147,6 +149,13 @@ export function ItemCard({
           onClick={() => setNodeExpanded(true)}
         >
           <Maximize2 size={14} strokeWidth={1.75} />
+        </button>
+        <button
+          className="node-expand node-link"
+          title={t("deep_link.copy_node")}
+          onClick={() => copyAppLink(nodeLinkPath(node.board_id, node.id), t)}
+        >
+          <Link2 size={14} strokeWidth={1.75} />
         </button>
       </div>
       {isActive && activity && <ActivityBadge activity={activity} />}

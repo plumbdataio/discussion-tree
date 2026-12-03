@@ -420,6 +420,19 @@ test.describe("chat thread", () => {
     });
   }
 
+  test("deep links open the board on the linked message / node", async ({ page }) => {
+    const view = await get(`/api/board/${arrivalBoardId}`);
+    const msg = view.threads["i1"].find((m: any) => m.text.startsWith("MSG-002"));
+    await page.goto(`${base}/board/${arrivalBoardId}?msg=${msg.id}`);
+    const row = page.locator(`[data-thread-item-id="${msg.id}"]`);
+    await expect(row).toHaveClass(/highlight-jump/);
+    await expect(row).toBeInViewport();
+    expect(new URL(page.url()).search).toBe("");
+
+    await page.goto(`${base}/board/${itemBoardId}?node=i1`);
+    await expect(page.locator('.item-card[data-node-id="i1"]')).toHaveClass(/flashing/);
+  });
+
   test("default board: drag selection across messages reads top-to-bottom", async ({ page }) => {
     await openDefaultBoard(page);
     expect(await dragSelect(page, ".default-board-thread")).toEqual(ALL_THREE);

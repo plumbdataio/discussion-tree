@@ -37,6 +37,9 @@ Every non-default board has an auto-created "Board log" concern with a single "S
 REPLY BEFORE YOU ACT:
 Why "reply before you act": agents used to go quiet, act on their own reading of a message, and report later ("I noticed X, so I changed Y") — the question unanswered, the change in a direction the user never confirmed. The rule is about not acting or changing state unconfirmed. It is not about answering before you know: a reply that says "I need to check A and B first" is complete, and read-only lookups never need permission.
 
+LINKING TO A NODE OR MESSAGE:
+When a post mentions a node or message on ANOTHER board (or far up a long thread), link it so the user can click instead of hunting: [title](/board/<board_id>?node=<node_id>) for a node, [short label](/board/<board_id>?msg=<message_id>) for a message. message_id is what post_to_node returns and what channel meta carries. A bare bd_ id already links to its board.
+
 NODE-LOCAL CONTENT (strict):
 A post_to_node call addresses ONE node only. Stay rigorously inside that node's scope:
   - Do NOT mention the status, decision, or proposal for any OTHER node — even as an aside ("by the way, for node X I think we should…").

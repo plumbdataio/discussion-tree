@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, Clock, Cog, ScrollText, Shrink, Wand2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { showToast } from "./Toast.tsx";
 import type {
   Activity,
   BoardThreadDelta,
@@ -314,10 +315,34 @@ export function BoardApp({ boardId }: { boardId: string | null }) {
       const pendingJump = getPendingJump();
       if (!pendingJump || pendingJump.boardId !== boardId) return;
       const tid = pendingJump.threadItemId;
+      const targetNode = pendingJump.nodeId;
       // Two rAFs so the layout has had a chance to settle: data →
       // render → paint → measure.
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
+          if (tid == null) {
+            // Node deep link: bring the node's card into view and flash it.
+            // The default board has no per-node cards; there the board itself
+            // is the target, so opening it is all there is to do.
+            if (!targetNode) return;
+            const card = document.querySelector(
+              `.item-card[data-node-id="${CSS.escape(targetNode)}"]`,
+            ) as HTMLElement | null;
+            consumePendingJump(boardId);
+            if (!card) {
+              // Not on the page: filtered out by the status filter, or a
+              // node id that does not exist on this board.
+              if (!data.board.is_default) showToast(t("deep_link.node_hidden"));
+              return;
+            }
+            card.scrollIntoView({
+              behavior: "instant",
+              inline: "center",
+              block: "nearest",
+            });
+            flashNode(targetNode);
+            return;
+          }
           const el = document.querySelector(
             `[data-thread-item-id="${tid}"]`,
           ) as HTMLElement | null;
@@ -340,7 +365,7 @@ export function BoardApp({ boardId }: { boardId: string | null }) {
     };
     tryConsume();
     return subscribePendingJump(tryConsume);
-  }, [boardId, data, flashNode]);
+  }, [boardId, data, flashNode, t]);
 
   // Initial board position: when a CONCERN board first opens, bring the most
   // relevant node into horizontal view — the node holding the OLDEST unread CC
@@ -356,6 +381,8 @@ export function BoardApp({ boardId }: { boardId: string | null }) {
     if (data.board.id !== boardId) return; // wait for THIS board's data
     if (initialPositionedRef.current === boardId) return; // once per open
     initialPositionedRef.current = boardId;
+    // A deep link / bookmark jump decides the position instead.
+    if (getPendingJump()?.boardId === boardId) return;
     if (data.board.is_default) return; // default board keeps its own behavior
 
     // The structure-change log node(s) are not a discussion topic — exclude.

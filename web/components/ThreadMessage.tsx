@@ -1,5 +1,5 @@
 import React from "react";
-import { Leaf, Maximize2 } from "lucide-react";
+import { Leaf, Link2, Maximize2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { ThreadItem } from "../../shared/types.ts";
 import { MDView } from "./MDView.tsx";
@@ -9,6 +9,8 @@ import { formatThreadTimestamp } from "../utils/format.ts";
 import { toggleFavorite, useFavorited } from "../utils/favorites.ts";
 import { isUnreadThreadItem } from "../utils/threadSource.ts";
 import { SenderName } from "./SenderName.tsx";
+import { messageLinkPath } from "../utils/pendingJump.ts";
+import { copyAppLink } from "../utils/copyLink.ts";
 
 // One rendered .thread-msg row, factored out and memoized so a parent
 // re-render (e.g. every textarea keystroke updating draft state) doesn't
@@ -104,6 +106,15 @@ function ThreadMessageImpl({
       >
         <Maximize2 size={12} strokeWidth={1.75} />
       </button>
+      {!compact && boardId && (
+        <button
+          className="msg-link"
+          title={t("deep_link.copy_message")}
+          onClick={() => copyAppLink(messageLinkPath(boardId, item.id), t)}
+        >
+          <Link2 size={12} strokeWidth={1.75} />
+        </button>
+      )}
       <span className="who">
         <SenderName source={item.source} label={item.sender_label} />
         {!compact && (
