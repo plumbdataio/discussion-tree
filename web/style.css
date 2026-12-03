@@ -3039,7 +3039,7 @@ body.concern-resizing * {
   float: right;
   position: sticky;
   top: 3px;
-  margin: 3px 3px 0 0;
+  margin: 3px 0 0 0;
   background: transparent;
   border: 1px solid transparent;
   padding: 3px;
@@ -4375,6 +4375,46 @@ body.concern-resizing * {
 .node-modal-msg .modal-who {
   margin-bottom: 6px;
 }
+
+/* Link + leaf in a preview's message header (MessageActions). Always visible
+   (no hover in a modal header), laid out leaf-then-link like the thread row. */
+.modal-who-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.modal-who-row {
+  margin-bottom: 10px;
+}
+.node-modal-msg .modal-who-row {
+  margin-bottom: 6px;
+}
+.modal-who-row > .modal-who {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-bottom: 0;
+}
+/* The single-message preview's close (X) is absolutely placed top-right;
+   keep the actions clear of it. */
+.modal-content > .modal-who-row {
+  padding-right: 36px;
+}
+.modal-msg-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+}
+.modal-msg-actions .msg-link,
+.modal-msg-actions .msg-anchor {
+  float: none;
+  position: static;
+  margin: 0;
+  opacity: 0.7;
+}
+.modal-msg-actions .msg-anchor { order: 0; }
+.modal-msg-actions .msg-link { order: 1; }
+.modal-msg-actions .msg-anchor.is-on { opacity: 1; }
 
 /* WidthResizeHandles: drag strips on the left / right edge of a centered
    panel (desktop only). The chosen width arrives as --resizable-w plus

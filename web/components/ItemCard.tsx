@@ -233,6 +233,7 @@ export function ItemCard({
           ownerAlive={ownerAlive}
           onSubmit={onSubmit}
           scrollToItemId={msgTarget}
+          sessionId={ownerSessionId}
           onClose={() => {
             setNodeExpanded(false);
             setMsgTarget(null);

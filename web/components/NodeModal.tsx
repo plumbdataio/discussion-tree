@@ -6,6 +6,7 @@ import type { Node, ThreadItem } from "../../shared/types.ts";
 import { MDView } from "./MDView.tsx";
 import { SenderName } from "./SenderName.tsx";
 import { ScrollToBottomButton } from "./ScrollToBottomButton.tsx";
+import { MessageActions } from "./MessageActions.tsx";
 import { renderSystemMessage } from "./SystemMessage.tsx";
 import { getBoardIdFromUrl } from "../utils/url.ts";
 import { ThreadComposer } from "./ThreadComposer.tsx";
@@ -24,6 +25,7 @@ export function NodeModal({
   onSubmit,
   onClose,
   scrollToItemId = null,
+  sessionId,
 }: {
   node: Node;
   threadItems: ThreadItem[];
@@ -34,6 +36,8 @@ export function NodeModal({
   // instead of the bottom — used when a single message's expand button
   // opens the whole node in context.
   scrollToItemId?: number | null;
+  // Owner session, for the bookmark leaf on each message.
+  sessionId?: string;
 }) {
   const { t } = useTranslation();
   // While this preview is open, pause the board cards' auto-read behind it
@@ -148,10 +152,20 @@ export function NodeModal({
                     className={`node-modal-msg from-${it.source}`}
                     data-thread-item-id={it.id}
                   >
-                    <div className="modal-who">
-                      <SenderName source={it.source} label={it.sender_label} />
-                      <span className="thread-msg-time" title={it.created_at}>
-                        {formatThreadTimestamp(it.created_at)}
+                    <div className="modal-who-row">
+                      <div className="modal-who">
+                        <SenderName source={it.source} label={it.sender_label} />
+                        <span className="thread-msg-time" title={it.created_at}>
+                          {formatThreadTimestamp(it.created_at)}
+                        </span>
+                      </div>
+                      <span className="modal-msg-actions">
+                        <MessageActions
+                          threadItemId={it.id}
+                          boardId={node.board_id}
+                          nodeId={node.id}
+                          sessionId={sessionId}
+                        />
                       </span>
                     </div>
                     <MDView className="modal-body" text={it.text} />

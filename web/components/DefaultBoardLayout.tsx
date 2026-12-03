@@ -223,6 +223,10 @@ export const DefaultBoardLayout = memo(function DefaultBoardLayout({
           source={expandedMsg.source}
           senderLabel={expandedMsg.sender_label}
           onClose={() => setExpandedMsg(null)}
+          threadItemId={expandedMsg.id}
+          boardId={data.board.id}
+          nodeId={node.id}
+          sessionId={ownerSessionId}
         />
       )}
     </div>

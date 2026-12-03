@@ -1,16 +1,14 @@
 import React from "react";
-import { Leaf, Link2, Maximize2 } from "lucide-react";
+import { Maximize2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { ThreadItem } from "../../shared/types.ts";
 import { MDView } from "./MDView.tsx";
 import { renderSystemMessage } from "./SystemMessage.tsx";
-import { showToast } from "./Toast.tsx";
 import { formatThreadTimestamp } from "../utils/format.ts";
-import { toggleFavorite, useFavorited } from "../utils/favorites.ts";
+import { useFavorited } from "../utils/favorites.ts";
 import { isUnreadThreadItem } from "../utils/threadSource.ts";
 import { SenderName } from "./SenderName.tsx";
-import { messageLinkPath } from "../utils/pendingJump.ts";
-import { copyAppLink } from "../utils/copyLink.ts";
+import { MessageActions } from "./MessageActions.tsx";
 
 // One rendered .thread-msg row, factored out and memoized so a parent
 // re-render (e.g. every textarea keystroke updating draft state) doesn't
@@ -64,22 +62,6 @@ function ThreadMessageImpl({
   }
 
   const isUnread = isUnreadThreadItem(item);
-  const showAnchor = !compact && enableAnchor && boardId && nodeId && sessionId;
-
-  const handleAnchor = async () => {
-    if (!showAnchor) return;
-    try {
-      const { added } = await toggleFavorite({
-        sessionId: sessionId!,
-        boardId: boardId!,
-        nodeId: nodeId!,
-        threadItemId: item.id,
-      });
-      showToast(added ? t("anchor.added") : t("anchor.removed"));
-    } catch (e) {
-      showToast(t("anchor.failed"), "error");
-    }
-  };
 
   return (
     <div
@@ -87,18 +69,9 @@ function ThreadMessageImpl({
       data-unread-id={isUnread ? item.id : undefined}
       data-thread-item-id={item.id}
     >
-      {showAnchor && (
-        <button
-          className={`msg-anchor${isPinned ? " is-on" : ""}`}
-          title={isPinned ? t("anchor.remove_title") : t("anchor.add_title")}
-          aria-pressed={isPinned}
-          onClick={handleAnchor}
-        >
-          <Leaf size={18} strokeWidth={isPinned ? 2.5 : 1.75} />
-        </button>
-      )}
-      {/* Expand stays even in compact mode — the map card is small, so being
-          able to pop a message out to read it in full is especially useful. */}
+      {/* Floated right in DOM order: expand (rightmost), link, leaf. Expand
+          stays even in compact mode — the map card is small, so being able
+          to pop a message out to read it in full is especially useful. */}
       <button
         className="msg-expand"
         title={t("item_card.expand_message")}
@@ -106,14 +79,14 @@ function ThreadMessageImpl({
       >
         <Maximize2 size={12} strokeWidth={1.75} />
       </button>
-      {!compact && boardId && (
-        <button
-          className="msg-link"
-          title={t("deep_link.copy_message")}
-          onClick={() => copyAppLink(messageLinkPath(boardId, item.id), t)}
-        >
-          <Link2 size={12} strokeWidth={1.75} />
-        </button>
+      {!compact && (
+        <MessageActions
+          threadItemId={item.id}
+          boardId={boardId}
+          nodeId={nodeId}
+          sessionId={sessionId}
+          showAnchor={enableAnchor}
+        />
       )}
       <span className="who">
         <SenderName source={item.source} label={item.sender_label} />
