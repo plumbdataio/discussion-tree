@@ -518,7 +518,7 @@ export async function handleSpawnSession(body: any, deps: SpawnDeps = {}) {
           const r = tmux(cfg, ["capture-pane", "-p", "-t", enterTarget], platform, deps);
           return r.ok ? r.stdout : null;
         },
-        // One key per send-keys call: psmux/ConPTY can merge keys sent together
+        // One key per send-keys call: psmux/ConPTY can merge keys sent together gitleaks:allow
         // (an Escape followed by a key turns into Alt+key).
         sendKey: (key) => {
           tmux(cfg, ["send-keys", "-t", enterTarget, key], platform, deps);

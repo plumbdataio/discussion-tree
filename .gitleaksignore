@@ -1,0 +1,4 @@
+# Confirmed false positives in past commits (gitleaks fingerprints). The line
+# itself now carries gitleaks:allow; this covers the commits before that.
+# broker/spawn.ts: a code comment "One key per send-keys call: ..." read as an API key.
+f3517e27e4528434e5413d1259e0d4c00cc77c99:broker/spawn.ts:generic-api-key:521

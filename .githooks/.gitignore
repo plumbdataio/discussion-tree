@@ -6,3 +6,4 @@
 !_delegate.sh
 !pre-commit
 !commit-msg
+!pre-push

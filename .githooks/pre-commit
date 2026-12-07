@@ -13,5 +13,19 @@ sh "$(dirname "$0")/../scripts/check-build.sh" || exit 1
 # in scripts/mcp-node-build.mjs). Refresh it in plugin.json and in the staged
 # copy; --stage stages only the tag, never other unstaged plugin.json edits.
 bun "$(dirname "$0")/../scripts/update-mcp-build-tag.mjs" --stage >&2 || exit 1
+# Secret scan (gitleaks) of what is being committed. This repo is public, so a
+# leaked key is out the moment it is pushed. A missing gitleaks STOPS the
+# commit rather than skipping the scan — a silently skipped check is the
+# failure this guards against. Install: https://github.com/gitleaks/gitleaks
+GL=$(sh "$(dirname "$0")/../scripts/gitleaks-path.sh")
+if [ -z "$GL" ]; then
+  echo "commit stopped: gitleaks (secret scan) is not installed. See README > Quick start." >&2
+  exit 1
+fi
+if ! "$GL" git --pre-commit --staged --redact --no-banner . ; then
+  echo "commit stopped: something that looks like a secret is staged (listed above, values redacted)." >&2
+  echo "Remove it (or .gitignore the file) and commit again. Only for a confirmed false positive, end that line with 'gitleaks:allow'." >&2
+  exit 1
+fi
 # Then run any pre-commit from the hooks dir we superseded (global / other).
 exec "$(dirname "$0")/_delegate.sh" pre-commit "$@"

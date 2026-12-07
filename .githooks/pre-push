@@ -1,0 +1,32 @@
+#!/bin/sh
+# Secret scan (gitleaks) of every commit about to be pushed: the last check
+# before the public repo, and it also covers commits made where the
+# pre-commit hook did not run (another clone, a merge, --no-verify). A missing
+# gitleaks STOPS the push, like pre-commit. Install:
+# https://github.com/gitleaks/gitleaks
+GL=$(sh "$(dirname "$0")/../scripts/gitleaks-path.sh")
+if [ -z "$GL" ]; then
+  echo "push stopped: gitleaks (secret scan) is not installed. See README > Quick start." >&2
+  exit 1
+fi
+# The ref lines arrive on stdin; save them so the superseded pre-push below
+# can read them too.
+refs=$(cat)
+Z=0000000000000000000000000000000000000000
+echo "$refs" | while read -r lref lsha rref rsha; do
+  [ -n "$lsha" ] || continue
+  [ "$lsha" = "$Z" ] && continue # deleting a remote ref: nothing to scan
+  # New remote branch, or a remote tip we don't have (e.g. after a force
+  # push): scan the commits not yet on any remote-tracking ref.
+  if [ "$rsha" = "$Z" ] || ! git cat-file -e "$rsha" 2>/dev/null; then
+    range="$lsha --not --remotes"
+  else
+    range="$rsha..$lsha"
+  fi
+  if ! "$GL" git --log-opts="$range" --redact --no-banner . ; then
+    echo "push stopped: a commit being pushed contains something that looks like a secret ($range)." >&2
+    exit 1
+  fi
+done || exit 1
+# Then run any pre-push from the hooks dir we superseded (global / other).
+echo "$refs" | "$(dirname "$0")/_delegate.sh" pre-push "$@"

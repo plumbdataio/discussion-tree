@@ -8,7 +8,7 @@
 #   2. (re)generate a tiny delegating stub in .githooks/ for every RECOGNISED
 #      git hook that dir provides, so all of the developer's hooks (commit-msg,
 #      pre-push, …) still run for this repo instead of silently disappearing.
-# Only the guard hooks (pre-commit, commit-msg), the delegate helper, and
+# Only the guard hooks (pre-commit, commit-msg, pre-push), the delegate helper, and
 # .gitignore are tracked; the per-developer delegate stubs are generated here
 # and gitignored.
 set -e
@@ -17,10 +17,10 @@ HOOKS_DIR=.githooks
 MARK="dt-generated-delegate"
 
 # Recognised client-side git hook names we delegate, EXCLUDING the ones we own
-# as committed hooks (pre-commit, commit-msg — they self-delegate). Using a
+# as committed hooks (pre-commit, commit-msg, pre-push — they self-delegate). Using a
 # whitelist means we never generate over a tracked helper like _delegate.sh.
 HOOK_NAMES="applypatch-msg pre-applypatch post-applypatch pre-merge-commit \
-prepare-commit-msg post-commit pre-rebase post-checkout post-merge pre-push \
+prepare-commit-msg post-commit pre-rebase post-checkout post-merge \
 pre-receive update proc-receive post-receive post-update reference-transaction \
 push-to-checkout pre-auto-gc post-rewrite sendemail-validate \
 fsmonitor-watchman post-index-change p4-changelist p4-prepare-changelist \

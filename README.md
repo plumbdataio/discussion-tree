@@ -83,6 +83,10 @@ Claude reads its own instructions and knows what discussion-tree can do — but 
 
 ### 1. Clone & install
 
+Committing and pushing need [gitleaks](https://github.com/gitleaks/gitleaks) on
+your PATH: the repo's git hooks scan every commit and push for secrets, and
+stop when gitleaks is missing rather than skip the scan.
+
 ```bash
 git clone https://github.com/plumbdataio/discussion-tree.git ~/discussion-tree
 cd ~/discussion-tree
