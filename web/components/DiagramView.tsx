@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import mermaid from "mermaid";
 import panzoom from "panzoom";
 import { useTranslation } from "react-i18next";
@@ -9,10 +8,10 @@ import {
   ChevronUp,
   Maximize2,
   Shrink,
-  X,
 } from "lucide-react";
 import { DiagramIcon } from "./DiagramIcon.tsx";
 import { MDView } from "./MDView.tsx";
+import { PreviewModal } from "./PreviewModal.tsx";
 import type { Activity, ThreadItem } from "../../shared/types.ts";
 import { AppLayout } from "./AppShell.tsx";
 import { ContextMeter } from "./ContextMeter.tsx";
@@ -462,14 +461,6 @@ function DiagramContextBar({ context }: { context: string }) {
       /* private mode — non-fatal */
     }
   }, [collapsed]);
-  useEffect(() => {
-    if (!expanded) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setExpanded(false);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [expanded]);
   return (
     <div className={`diagram-context${collapsed ? " collapsed" : ""}`}>
       <div className="diagram-context-controls">
@@ -514,26 +505,14 @@ function DiagramContextBar({ context }: { context: string }) {
           <MDView text={context} />
         </div>
       )}
-      {expanded &&
-        createPortal(
-          <div className="modal-backdrop" onClick={() => setExpanded(false)}>
-            <div
-              className="modal-content diagram-context-modal"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <button
-                className="modal-close"
-                onClick={() => setExpanded(false)}
-                aria-label={t("modal.close")}
-                title={t("modal.close")}
-              >
-                <X size={18} strokeWidth={1.75} />
-              </button>
-              <MDView text={context} />
-            </div>
-          </div>,
-          document.body,
-        )}
+      {expanded && (
+        <PreviewModal
+          onClose={() => setExpanded(false)}
+          className="diagram-context-modal"
+        >
+          <MDView text={context} />
+        </PreviewModal>
+      )}
     </div>
   );
 }

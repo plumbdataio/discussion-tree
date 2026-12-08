@@ -337,7 +337,7 @@ test.describe("chat thread", () => {
         boardId = arrivalBoardId;
         nodeId = "i1";
         if (surface === "node modal") {
-          await page.locator(".item-card .node-expand").first().click();
+          await page.locator(".item-card .node-expand:not(.node-link)").first().click();
           root = ".node-modal .node-modal-scroll";
           await page.locator(root).waitFor();
           await page.waitForTimeout(500);

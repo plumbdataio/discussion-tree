@@ -1,12 +1,8 @@
-import React, { useEffect } from "react";
-import { createPortal } from "react-dom";
-import { X } from "lucide-react";
+import React from "react";
+import { PreviewModal } from "./PreviewModal.tsx";
 import { useTranslation } from "react-i18next";
 import type { Node } from "../../shared/types.ts";
 import { MDView } from "./MDView.tsx";
-import { usePreviewModalLock } from "../utils/previewModalLock.ts";
-import { WidthResizeHandles } from "./WidthResizeHandles.tsx";
-import { THREAD_PREVIEW_WIDTH_KEY } from "../utils/resizableWidth.ts";
 
 // Read-only enlarged view of a concern (title + context only — child nodes
 // are intentionally omitted; concerns are category headers and their value as
@@ -20,37 +16,10 @@ export function ConcernPreviewModal({
 }) {
   const { t } = useTranslation();
   // Pause the board cards' auto-read while this preview occludes them.
-  usePreviewModalLock();
 
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", handler);
-    return () => document.removeEventListener("keydown", handler);
-  }, [onClose]);
 
-  // Render through a portal into document.body so that ancestor stacking
-  // contexts / layout containment (e.g. `.board-container` has
-  // `container-type: inline-size`, which establishes layout containment and
-  // captures `position: fixed` descendants) can't trap the backdrop inside
-  // a sub-area of the page.
-  return createPortal(
-    <div className="modal-backdrop" onClick={onClose}>
-      <div
-        className="modal-content node-modal concern-preview-modal"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Same width as the thread previews (shared key). */}
-        <WidthResizeHandles storageKey={THREAD_PREVIEW_WIDTH_KEY} />
-        <button
-          className="modal-close"
-          onClick={onClose}
-          aria-label={t("modal.close")}
-          title={t("modal.close")}
-        >
-          <X size={18} strokeWidth={1.75} />
-        </button>
+  return (
+    <PreviewModal onClose={onClose} className="node-modal concern-preview-modal">
         <div className="node-modal-header">
           <h2 className="node-modal-title">{concern.title}</h2>
         </div>
@@ -63,8 +32,6 @@ export function ConcernPreviewModal({
             </div>
           )}
         </div>
-      </div>
-    </div>,
-    document.body,
+    </PreviewModal>
   );
 }

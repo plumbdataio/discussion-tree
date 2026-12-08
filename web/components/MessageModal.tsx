@@ -1,10 +1,8 @@
-import React, { useEffect } from "react";
-import { createPortal } from "react-dom";
-import { X } from "lucide-react";
+import React from "react";
+import { PreviewModal } from "./PreviewModal.tsx";
 import { useTranslation } from "react-i18next";
 import { MDView } from "./MDView.tsx";
 import { SenderName } from "./SenderName.tsx";
-import { usePreviewModalLock } from "../utils/previewModalLock.ts";
 import { MessageActions } from "./MessageActions.tsx";
 
 export function MessageModal({
@@ -31,14 +29,6 @@ export function MessageModal({
 }) {
   const { t } = useTranslation();
   // Pause the board thread's auto-read behind this preview.
-  usePreviewModalLock();
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", handler);
-    return () => document.removeEventListener("keydown", handler);
-  }, [onClose]);
 
   const who =
     source === "user" || source === "cc" || source === "external" ? (
@@ -49,22 +39,8 @@ export function MessageModal({
       source
     );
 
-  // Portal through to document.body so ancestor stacking contexts (e.g.
-  // .board-container's container-type) can't trap the backdrop in a sub-area.
-  return createPortal(
-    <div className="modal-backdrop" onClick={onClose}>
-      <div
-        className={`modal-content modal-source-${source}`}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <button
-          className="modal-close"
-          onClick={onClose}
-          aria-label={t("modal.close")}
-          title={t("modal.close")}
-        >
-          <X size={18} strokeWidth={1.75} />
-        </button>
+  return (
+    <PreviewModal onClose={onClose} className={`modal-source-${source}`}>
         <div className="modal-who-row">
           <div className="modal-who">{who}</div>
           {threadItemId != null && source !== "system" && (
@@ -79,8 +55,6 @@ export function MessageModal({
           )}
         </div>
         <MDView className="modal-body" text={text} />
-      </div>
-    </div>,
-    document.body,
+    </PreviewModal>
   );
 }

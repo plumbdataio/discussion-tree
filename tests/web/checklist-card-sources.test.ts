@@ -212,7 +212,7 @@ describe("ChecklistCard source citations", () => {
     });
     expect(document.querySelector(".checklist-sources-modal")).toBeTruthy();
     const close = document.querySelector(
-      ".checklist-sources-modal .checklist-modal-close",
+      ".checklist-sources-modal .modal-close",
     ) as HTMLElement;
     await act(async () => {
       close.click();

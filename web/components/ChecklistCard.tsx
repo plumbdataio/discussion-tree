@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import {
@@ -13,7 +12,6 @@ import {
   Network,
   RefreshCw,
   Square,
-  X,
   XSquare,
 } from "lucide-react";
 import type {
@@ -24,8 +22,8 @@ import type {
   Node,
 } from "../../shared/types.ts";
 import { MDView } from "./MDView.tsx";
+import { PreviewModal } from "./PreviewModal.tsx";
 import { jumpToAnchor } from "../utils/anchorJump.ts";
-import { usePreviewModalLock } from "../utils/previewModalLock.ts";
 
 // Read-only renderer for a decision-checklist node (is_checklist=1). The
 // node's checklist_items are mutated only through CC tools — this surface
@@ -282,18 +280,8 @@ function ChecklistBody({ node, sort }: { node: Node; sort: Sort }) {
   // Which item's sources modal is open (one at a time per body instance). A
   // modal — not an inline/popover — because the source list can grow and a
   // small popover would feel cramped.
+  // The modal (PreviewModal) holds the preview lock and handles Escape.
   const [openId, setOpenId] = useState<number | null>(null);
-  // Hold the preview lock while the sources modal occludes the board, so the
-  // cards behind it don't auto-mark-read.
-  usePreviewModalLock(openId !== null);
-  useEffect(() => {
-    if (openId == null) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpenId(null);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [openId]);
   if (items.length === 0) {
     return <div className="checklist-empty">{t("checklist.empty")}</div>;
   }
@@ -349,43 +337,26 @@ function ChecklistBody({ node, sort }: { node: Node; sort: Sort }) {
           );
         })}
       </ul>
-      {openItem &&
-        openSources.length > 0 &&
-        createPortal(
-          <div
-            className="modal-backdrop checklist-sources-backdrop"
-            onClick={() => setOpenId(null)}
-          >
-            <div
-              className="checklist-sources-modal"
-              role="dialog"
-              aria-modal="true"
-              aria-label={t("checklist.sources")}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="checklist-sources-modal-header">
-                <h3 className="checklist-sources-modal-title">
-                  {t("checklist.sources_count", { count: openSources.length })}
-                </h3>
-                <button
-                  type="button"
-                  className="checklist-modal-close"
-                  onClick={() => setOpenId(null)}
-                  aria-label={t("checklist.close")}
-                  title={t("checklist.close")}
-                >
-                  <X size={18} strokeWidth={1.75} />
-                </button>
-              </div>
-              <MDView
-                className="checklist-sources-modal-summary"
-                text={openItem.summary}
-              />
-              <SourceList sources={openSources} />
-            </div>
-          </div>,
-          document.body,
-        )}
+      {/* A small list dialog, so it keeps its own width (resizable=false). */}
+      {openItem && openSources.length > 0 && (
+        <PreviewModal
+          onClose={() => setOpenId(null)}
+          className="checklist-sources-modal"
+          resizable={false}
+          ariaLabel={t("checklist.sources")}
+        >
+          <div className="checklist-sources-modal-header">
+            <h3 className="checklist-sources-modal-title">
+              {t("checklist.sources_count", { count: openSources.length })}
+            </h3>
+          </div>
+          <MDView
+            className="checklist-sources-modal-summary"
+            text={openItem.summary}
+          />
+          <SourceList sources={openSources} />
+        </PreviewModal>
+      )}
     </>
   );
 }
@@ -405,17 +376,7 @@ export function ChecklistCard({
 }) {
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
-  // Hold the preview lock while the expanded checklist occludes the board.
-  usePreviewModalLock(expanded);
   const [sort, updateSort] = useChecklistSort();
-  useEffect(() => {
-    if (!expanded) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setExpanded(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [expanded]);
 
   return (
     <div
@@ -443,41 +404,26 @@ export function ChecklistCard({
       )}
       <ChecklistBody node={node} sort={sort} />
 
-      {expanded &&
-        createPortal(
-          <div
-            className="modal-backdrop"
-            onClick={() => setExpanded(false)}
-          >
-            <div
-              className="checklist-modal"
-              role="dialog"
-              aria-modal="true"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="checklist-modal-header">
-                <h2 className="checklist-modal-title">{node.title}</h2>
-                <div className="checklist-card-actions">
-                  <SortControls sort={sort} update={updateSort} />
-                  <button
-                    type="button"
-                    className="checklist-modal-close"
-                    onClick={() => setExpanded(false)}
-                    aria-label={t("checklist.close")}
-                    title={t("checklist.close")}
-                  >
-                    <X size={18} strokeWidth={1.75} />
-                  </button>
-                </div>
-              </div>
-              {node.context && (
-                <MDView className="checklist-card-context" text={node.context} />
-              )}
-              <ChecklistBody node={node} sort={sort} />
+      {expanded && (
+        <PreviewModal
+          onClose={() => setExpanded(false)}
+          className="node-modal checklist-modal"
+          ariaLabel={node.title}
+        >
+          <div className="node-modal-header checklist-modal-header">
+            <h2 className="node-modal-title">{node.title}</h2>
+            <div className="checklist-card-actions">
+              <SortControls sort={sort} update={updateSort} />
             </div>
-          </div>,
-          document.body,
-        )}
+          </div>
+          <div className="node-modal-scroll">
+            {node.context && (
+              <MDView className="checklist-card-context" text={node.context} />
+            )}
+            <ChecklistBody node={node} sort={sort} />
+          </div>
+        </PreviewModal>
+      )}
     </div>
   );
 }

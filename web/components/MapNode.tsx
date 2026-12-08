@@ -17,8 +17,7 @@ import React, {
 } from "react";
 import { Handle, Position, NodeResizer, useStore } from "@xyflow/react";
 import type { NodeProps } from "@xyflow/react";
-import { GripVertical, Maximize2, X } from "lucide-react";
-import { createPortal } from "react-dom";
+import { GripVertical, Maximize2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type {
   ChecklistItem,
@@ -27,6 +26,7 @@ import type {
   ThreadItem,
 } from "../../shared/types.ts";
 import { MDView } from "./MDView.tsx";
+import { PreviewModal } from "./PreviewModal.tsx";
 import { ThreadMessage } from "./ThreadMessage.tsx";
 import { ScrollToBottomButton } from "./ScrollToBottomButton.tsx";
 import { ChecklistCard } from "./ChecklistCard.tsx";
@@ -240,14 +240,6 @@ function MapNodeImpl(props: NodeProps) {
   // Fullscreen preview for a checklist node (the map counterpart of expanding
   // a thread node). Driven by the title-bar button.
   const [checklistExpanded, setChecklistExpanded] = useState(false);
-  useEffect(() => {
-    if (!checklistExpanded) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setChecklistExpanded(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [checklistExpanded]);
   const openExpandedMsg = useCallback((it: ThreadItem) => {
     setMsgTarget(it.id);
     setNodeExpanded(true);
@@ -462,38 +454,21 @@ function MapNodeImpl(props: NodeProps) {
           }}
         />
       )}
-      {isChecklist &&
-        checklistExpanded &&
-        createPortal(
-          <div
-            className="modal-backdrop"
-            onClick={() => setChecklistExpanded(false)}
-          >
-            <div
-              className="map-checklist-modal"
-              role="dialog"
-              aria-modal="true"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <button
-                className="modal-close"
-                onClick={() => setChecklistExpanded(false)}
-                aria-label={t("modal.close")}
-                title={t("modal.close")}
-              >
-                <X size={18} strokeWidth={1.75} />
-              </button>
-              <h2 className="map-checklist-modal-title">
-                <span className="map-card-kind kind-checklist">
-                  {t("map.kind.checklist")}
-                </span>
-                {data.title || t("map.untitled")}
-              </h2>
-              <ChecklistCard node={checklistNode} hideExpand />
-            </div>
-          </div>,
-          document.body,
-        )}
+      {isChecklist && checklistExpanded && (
+        <PreviewModal
+          onClose={() => setChecklistExpanded(false)}
+          className="map-checklist-modal"
+          ariaLabel={data.title || t("map.untitled")}
+        >
+          <h2 className="map-checklist-modal-title">
+            <span className="map-card-kind kind-checklist">
+              {t("map.kind.checklist")}
+            </span>
+            {data.title || t("map.untitled")}
+          </h2>
+          <ChecklistCard node={checklistNode} hideExpand />
+        </PreviewModal>
+      )}
     </div>
   );
 }

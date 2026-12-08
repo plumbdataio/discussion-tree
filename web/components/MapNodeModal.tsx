@@ -7,8 +7,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { ResizableTextarea } from "./ResizableTextarea.tsx";
-import { createPortal } from "react-dom";
-import { X } from "lucide-react";
+import { PreviewModal } from "./PreviewModal.tsx";
 import { useTranslation } from "react-i18next";
 import type { MapNodeKind, ThreadItem } from "../../shared/types.ts";
 import { MDView } from "./MDView.tsx";
@@ -20,7 +19,6 @@ import { formatThreadTimestamp } from "../utils/format.ts";
 import { useDraft } from "../utils/drafts.ts";
 import { lastOwnItemId, useSnapToBottom } from "../utils/useSnapToBottom.ts";
 import { useMarkReadOnVisible } from "../utils/useMarkReadOnVisible.ts";
-import { usePreviewModalLock } from "../utils/previewModalLock.ts";
 import {
   extractImageFiles,
   postMapChat,
@@ -28,8 +26,6 @@ import {
 } from "../utils/api.ts";
 import { showToast } from "./Toast.tsx";
 import { useDetachOnUnmount } from "../utils/useDetachOnUnmount.ts";
-import { WidthResizeHandles } from "./WidthResizeHandles.tsx";
-import { THREAD_PREVIEW_WIDTH_KEY } from "../utils/resizableWidth.ts";
 
 export function MapNodeModal({
   mapId,
@@ -77,13 +73,6 @@ export function MapNodeModal({
   // this content alive (see useDetachOnUnmount).
   useDetachOnUnmount(threadRef);
 
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", handler);
-    return () => document.removeEventListener("keydown", handler);
-  }, [onClose]);
 
   useSnapToBottom(threadRef, {
     // Own posts are brought into view; others' only when already at the
@@ -101,7 +90,6 @@ export function MapNodeModal({
   // Hold the lock so the map nodes behind this preview pause their auto-read.
   // This modal's OWN read above stays ungated (it's the foreground thread the
   // user is actually looking at), so the previewed node still gets marked read.
-  usePreviewModalLock();
   useMarkReadOnVisible(threadRef, messages, true);
 
   // Opened from a single message's expand button → scroll that message into
@@ -169,21 +157,8 @@ export function MapNodeModal({
     }
   };
 
-  return createPortal(
-    <div className="modal-backdrop" onClick={onClose}>
-      <div
-        className="modal-content node-modal"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <WidthResizeHandles storageKey={THREAD_PREVIEW_WIDTH_KEY} />
-        <button
-          className="modal-close"
-          onClick={onClose}
-          aria-label={t("modal.close")}
-          title={t("modal.close")}
-        >
-          <X size={18} strokeWidth={1.75} />
-        </button>
+  return (
+    <PreviewModal onClose={onClose} className="node-modal">
         <div className="node-modal-header">
           <h2 className="node-modal-title">
             {kind && (
@@ -279,8 +254,6 @@ export function MapNodeModal({
             />
           </div>
         </div>
-      </div>
-    </div>,
-    document.body,
+    </PreviewModal>
   );
 }

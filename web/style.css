@@ -6003,21 +6003,14 @@ button.secondary {
 .checklist-source-open:hover {
   background: rgba(139, 92, 246, 0.2);
 }
-/* Sources open in a modal (not an inline popover): the list can grow, and a
-   roomy panel reads better than a cramped tooltip. Sits above the whole-list
-   checklist modal (modal-backdrop is z 1000). */
-.checklist-sources-backdrop {
-  z-index: 1200;
-}
-.checklist-sources-modal {
-  background: var(--panel);
-  border: 1px solid var(--border-strong);
-  border-radius: 10px;
+/* Sources open in a small PreviewModal (not an inline popover): the list can
+   grow, and a roomy panel reads better than a cramped tooltip. Opened later
+   than the whole-list checklist preview, so it stacks above it. Keeps its own
+   small width (resizable=false). */
+.modal-content.checklist-sources-modal {
   padding: 16px 18px;
   width: min(440px, 92vw);
   max-height: 80vh;
-  overflow-y: auto;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
 }
 .checklist-sources-modal-header {
   display: flex;
@@ -6025,6 +6018,7 @@ button.secondary {
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 8px;
+  padding-right: 32px; /* clear of the close (X) */
 }
 .checklist-sources-modal-title {
   margin: 0;
@@ -6043,37 +6037,11 @@ button.secondary {
   font-size: 12px;
   padding: 4px 0;
 }
-.checklist-modal {
-  background: var(--panel);
-  border: 1px solid var(--border-strong);
-  border-radius: 10px;
-  padding: 20px 24px;
-  max-width: 640px;
-  width: 90vw;
-  max-height: 80vh;
-  overflow-y: auto;
-  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.3);
-}
-.checklist-modal-header {
-  display: flex;
-  align-items: center;
+/* Whole-checklist preview (PreviewModal + node-modal layout): keep the sort
+   controls clear of the close (X). */
+.checklist-modal .checklist-modal-header {
   justify-content: space-between;
-  margin-bottom: 12px;
-}
-.checklist-modal-title {
-  font-size: 16px;
-  margin: 0;
-}
-.checklist-modal-close {
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  color: var(--muted);
-  display: inline-flex;
-  line-height: 0;
-}
-.checklist-modal-close:hover {
-  color: var(--text);
+  padding-right: 36px;
 }
 .checklist-modal .checklist-item {
   font-size: 14px;
@@ -6215,16 +6183,6 @@ button.secondary {
   height: 15px;
 }
 /* Fullscreen preview of a checklist map node (the ⤢ in the title). */
-.map-checklist-modal {
-  position: relative;
-  background: var(--panel);
-  border-radius: 12px;
-  width: min(640px, 92vw);
-  max-height: 86vh;
-  overflow: auto;
-  padding: 20px 22px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.32);
-}
 .map-checklist-modal-title {
   display: flex;
   align-items: center;

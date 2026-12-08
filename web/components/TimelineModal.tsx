@@ -4,15 +4,12 @@
 // node/message on its own surface (map: center the card; board: jumpToAnchor).
 
 import React, { useEffect, useMemo, useRef } from "react";
-import { createPortal } from "react-dom";
-import { X } from "lucide-react";
+import { PreviewModal } from "./PreviewModal.tsx";
 import { useTranslation } from "react-i18next";
 import { MDView } from "./MDView.tsx";
 import { SenderName } from "./SenderName.tsx";
 import { formatThreadTimestamp } from "../utils/format.ts";
 import type { TimelineEntry } from "../utils/timeline.ts";
-import { WidthResizeHandles } from "./WidthResizeHandles.tsx";
-import { THREAD_PREVIEW_WIDTH_KEY } from "../utils/resizableWidth.ts";
 
 export function TimelineModal({
   entries,
@@ -25,13 +22,6 @@ export function TimelineModal({
 }) {
   const { t } = useTranslation();
 
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", handler);
-    return () => document.removeEventListener("keydown", handler);
-  }, [onClose]);
 
   const count = useMemo(() => entries.length, [entries]);
 
@@ -42,22 +32,8 @@ export function TimelineModal({
     if (el) el.scrollTop = el.scrollHeight;
   }, [count]);
 
-  return createPortal(
-    <div className="modal-backdrop" onClick={onClose}>
-      <div
-        className="modal-content node-modal timeline-modal"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Same width as the thread previews (shared key). */}
-        <WidthResizeHandles storageKey={THREAD_PREVIEW_WIDTH_KEY} />
-        <button
-          className="modal-close"
-          onClick={onClose}
-          aria-label={t("modal.close")}
-          title={t("modal.close")}
-        >
-          <X size={18} strokeWidth={1.75} />
-        </button>
+  return (
+    <PreviewModal onClose={onClose} className="node-modal timeline-modal">
         <div className="node-modal-header">
           <h2 className="node-modal-title">{t("timeline.title")}</h2>
           <span className="timeline-count">
@@ -117,8 +93,6 @@ export function TimelineModal({
             ))
           )}
         </div>
-      </div>
-    </div>,
-    document.body,
+    </PreviewModal>
   );
 }

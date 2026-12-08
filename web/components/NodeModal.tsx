@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { X, Link2 } from "lucide-react";
+import { PreviewModal } from "./PreviewModal.tsx";
+import { Link2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Node, ThreadItem } from "../../shared/types.ts";
 import { MDView } from "./MDView.tsx";
@@ -14,11 +14,8 @@ import { getBoardIdFromUrl } from "../utils/url.ts";
 import { ThreadComposer } from "./ThreadComposer.tsx";
 import { formatThreadTimestamp } from "../utils/format.ts";
 import { useSnapToBottom } from "../utils/useSnapToBottom.ts";
-import { usePreviewModalLock } from "../utils/previewModalLock.ts";
 import { useMarkReadOnVisible } from "../utils/useMarkReadOnVisible.ts";
 import { useDetachOnUnmount } from "../utils/useDetachOnUnmount.ts";
-import { WidthResizeHandles } from "./WidthResizeHandles.tsx";
-import { THREAD_PREVIEW_WIDTH_KEY } from "../utils/resizableWidth.ts";
 
 export function NodeModal({
   node,
@@ -44,7 +41,6 @@ export function NodeModal({
   const { t } = useTranslation();
   // While this preview is open, pause the board cards' auto-read behind it
   // (a node occluded by the preview isn't something the user is reading).
-  usePreviewModalLock();
   const boardId = getBoardIdFromUrl() ?? "misc";
   // The draft lives in ThreadComposer (same persisted key as the underlying
   // ItemCard for this node — they back the same conversation, so the draft
@@ -56,13 +52,6 @@ export function NodeModal({
   // this content alive (see useDetachOnUnmount).
   useDetachOnUnmount(threadRef);
 
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", handler);
-    return () => document.removeEventListener("keydown", handler);
-  }, [onClose]);
 
   // Non-reversed because .node-modal-scroll holds both the context
   // block and the thread in one scroll container — flipping that to
@@ -107,23 +96,8 @@ export function NodeModal({
   const sendToNode = (text: string) => onSubmit(node.id, text);
   const noConfirm = async () => true;
 
-  // Portal into document.body so .board-container's layout containment
-  // (container-type: inline-size) can't trap the fixed backdrop.
-  return createPortal(
-    <div className="modal-backdrop" onClick={onClose}>
-      <div
-        className="modal-content node-modal"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <WidthResizeHandles storageKey={THREAD_PREVIEW_WIDTH_KEY} />
-        <button
-          className="modal-close"
-          onClick={onClose}
-          aria-label={t("modal.close")}
-          title={t("modal.close")}
-        >
-          <X size={18} strokeWidth={1.75} />
-        </button>
+  return (
+    <PreviewModal onClose={onClose} className="node-modal">
         <div className="node-modal-header">
           <h2 className="node-modal-title">{node.title}</h2>
           <span className={`status-badge status-${node.status}`}>
@@ -213,8 +187,6 @@ export function NodeModal({
           onTentative={setTentativeText}
           timerSend={false}
         />
-      </div>
-    </div>,
-    document.body,
+    </PreviewModal>
   );
 }
