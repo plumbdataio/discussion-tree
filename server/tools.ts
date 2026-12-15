@@ -39,15 +39,25 @@ const AWAITING_PROPS = {
   },
 };
 
+const AWAITS_REPLY_GUIDE =
+  "awaits_reply is required on every post (your loaded tool schema may predate it — pass it anyway). " +
+  "awaits_reply=true ONLY when this message asks the user a question or needs their decision before you can go on; it is then listed in their awaiting list and its node shows needs-reply until you resolve it. " +
+  "awaits_reply=false for reports, progress, and optional offers (\"tell me if you want X\") — most posts. " +
+  "When a later post settles an earlier awaiting message (answered, or re-asked in a new message), pass resolves=[that message_id]. " +
+  "needs-reply is never set by hand (status=needs-reply is refused): it follows from awaits_reply=true.";
+
 // The MCP-side requirement (the broker accepts a missing awaits_reply so old
 // internal callers keep working; agents must always choose).
 function awaitingArgs(
   a: { awaits_reply?: unknown; resolves?: unknown },
 ): { awaits_reply: boolean; resolves?: unknown } | { error: string } {
   if (typeof a.awaits_reply !== "boolean") {
+    // This text is often the ONLY place an agent learns the rule: Claude Code
+    // keeps serving the tool schema it loaded first (observed 2026-12-15 —
+    // ToolSearch after /reload-plugins still returned the old post_to_node
+    // without awaits_reply), so the guidance must travel in the error itself.
     return {
-      error:
-        "awaits_reply is required: true if this message asks the user something / needs their decision, false if it is a report.",
+      error: AWAITS_REPLY_GUIDE,
     };
   }
   return { awaits_reply: a.awaits_reply, resolves: a.resolves };
