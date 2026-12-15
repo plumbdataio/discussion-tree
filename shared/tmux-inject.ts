@@ -180,7 +180,10 @@ export async function sendToPane(
     "C-u",
   ]);
   if (clear) return clear;
-  const buf = `dt-cli-send-${++cliSendSeq}`;
+  // pid in the name: every MCP of a machine talks to the SAME tmux server, so
+  // a per-process counter alone collided when several sessions got a command
+  // at once ("no buffer dt-cli-send-1" — one paste-buffer -d deleted another's).
+  const buf = `dt-cli-send-${process.pid}-${++cliSendSeq}`;
   const load = await step(
     "load-buffer",
     [...base, "load-buffer", "-b", buf, "-"],
