@@ -2905,6 +2905,21 @@ body.concern-resizing * {
   border-color: var(--status-discussing);
 }
 
+/* working: an agent is on it — a calm teal, quieter than needs-reply. */
+.item-card.status-working {
+  border-left-color: #0d9488;
+}
+.status-badge.status-working {
+  color: #0f766e;
+  border-color: #5eead4;
+  background: #f0fdfa;
+}
+:root[data-theme="dark"] .status-badge.status-working {
+  color: #5eead4;
+  border-color: #0f766e;
+  background: #0f2a28;
+}
+
 .status-badge.status-resolved {
   color: var(--status-resolved);
   border-color: var(--status-resolved);
@@ -4586,8 +4601,15 @@ body.concern-resizing * {
   color: var(--muted);
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  flex-wrap: wrap;
+  row-gap: 2px;
+  column-gap: 10px;
   margin-bottom: 2px;
+}
+/* In a narrow card the row wraps BETWEEN its parts (name / time / awaiting
+   label), never inside one — "Claude" must not break into "Claud e". */
+.thread-msg .who > * {
+  white-space: nowrap;
 }
 
 /* Compact timestamp shown next to the author label inside thread messages
@@ -8657,18 +8679,10 @@ ul.maps li.current .sidebar-map-link {
   background: var(--awaiting-bg);
   border-color: var(--awaiting-border);
 }
-/* Its own line under the sender/time row, so a narrow card never squeezes the
-   sender name. */
-.awaiting-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 2px 0 4px;
-}
 .awaiting-badge {
   display: inline-flex;
   align-items: center;
-  padding: 1px 8px;
+  padding: 0 7px;
   border-radius: 999px;
   font-size: 11px;
   font-weight: 600;
@@ -8685,19 +8699,6 @@ ul.maps li.current .sidebar-map-link {
 .awaiting-badge.is-answered {
   color: var(--muted);
   border: 1px solid var(--border);
-}
-.awaiting-resolve {
-  border: none;
-  background: transparent;
-  color: var(--muted);
-  font-size: 11px;
-  padding: 0 4px;
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-.awaiting-resolve:hover {
-  color: var(--text);
 }
 .awaiting-count {
   color: var(--awaiting-fg);

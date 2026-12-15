@@ -28,10 +28,7 @@ import {
 import { routes as boardsRoutes } from "./broker/boards.ts";
 import { routes as checklistRoutes } from "./broker/checklist.ts";
 import { routes as favoritesRoutes } from "./broker/favorites.ts";
-import {
-  routes as awaitingRoutes,
-  handleListAwaiting,
-} from "./broker/awaiting.ts";
+import { handleListAwaiting } from "./broker/awaiting.ts";
 import { routes as feedbackRoutes } from "./broker/feedback.ts";
 import { routes as globalBannerRoutes } from "./broker/global-banner.ts";
 import {
@@ -160,7 +157,6 @@ const POST_ROUTES: Record<string, RouteHandler> = {
   ...contextUsageRoutes,
   ...sessionModelRoutes,
   ...favoritesRoutes,
-  ...awaitingRoutes,
   ...globalBannerRoutes,
   ...backupHealthRoutes,
   ...mapRoutes,

@@ -10,6 +10,7 @@
 export const NODE_STATUSES = [
   "pending",
   "discussing",
+  "working",
   "resolved",
   "agreed",
   "adopted",

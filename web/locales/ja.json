@@ -300,6 +300,7 @@
   "node_status": {
     "pending": "未着手",
     "discussing": "議論中",
+    "working": "作業中",
     "resolved": "解決済",
     "agreed": "合意",
     "adopted": "採用",
@@ -588,9 +589,6 @@
   "awaiting": {
     "open": "回答待ち",
     "answered": "回答済み",
-    "resolve": "解決済みにする",
-    "resolve_title": "この問いを解決済みにして、回答待ちの一覧から外します",
-    "resolve_failed": "解決済みにできませんでした",
     "list_title": "回答待ちの一覧",
     "include_closed": "閉じたボードも表示",
     "empty": "回答待ちのメッセージはありません",

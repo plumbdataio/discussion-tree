@@ -526,6 +526,9 @@ safeAlter("ALTER TABLE thread_items ADD COLUMN sender_label TEXT");
 safeAlter("ALTER TABLE thread_items ADD COLUMN awaiting TEXT");
 safeAlter("ALTER TABLE thread_items ADD COLUMN awaiting_resolved_at TEXT");
 safeAlter("ALTER TABLE thread_items ADD COLUMN awaiting_resolved_by TEXT");
+// The status a node goes back to once its awaiting questions are all resolved
+// (needs-reply outranks it meanwhile — e.g. "working"). broker/awaiting.ts.
+safeAlter("ALTER TABLE nodes ADD COLUMN awaiting_base_status TEXT");
 
 db.run(`
   CREATE TABLE IF NOT EXISTS pending_messages (

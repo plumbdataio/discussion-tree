@@ -199,8 +199,8 @@ export function MapNodeModal({
                       <span className="thread-msg-time" title={it.created_at}>
                         {formatThreadTimestamp(it.created_at)}
                       </span>
+                      <AwaitingBadge item={it} />
                     </div>
-                    <AwaitingBadge item={it} />
                     <MDView className="modal-body" text={it.text} />
                   </div>
                 );

@@ -13,13 +13,15 @@
 //   - The agent-facing tools REQUIRE the choice on every new post
 //     (awaits_reply: true|false, server/tools.ts). The column stays nullable so
 //     old rows need no backfill (the user chose not to backfill).
-//   - 'open' -> 'answered' only by: a later CC post naming it in `resolves`
-//     (answered elsewhere, or re-asked in a new message), or the user pressing
-//     "resolved" in the UI. The user merely replying does NOT clear it.
+//   - 'open' -> 'answered' only by a later CC post naming it in `resolves`
+//     (answered elsewhere, or re-asked in a new message). The user replying
+//     does NOT clear it, and there is no UI button for it (the user's choice).
 //   - A board node that holds at least one marked message gets its
-//     "needs-reply" status DERIVED from the marks (any open -> needs-reply,
-//     none open -> back to discussing). Nodes with no marked message keep the
-//     old hand-set status. Setting needs-reply by hand is no longer allowed:
+//     "needs-reply" status DERIVED from the marks: any open -> needs-reply,
+//     which outranks the status the agent chose (e.g. "working"); that choice
+//     is kept in nodes.awaiting_base_status and comes back once none is open
+//     (default discussing). Nodes with no marked message keep the old
+//     hand-set status. Setting needs-reply by hand is no longer allowed:
 //     the mark is the single source, so the two can't disagree.
 
 import { db, insertThread, updateNodeStatus } from "./db.ts";
@@ -109,7 +111,7 @@ export function applyAwaiting(
   return resolveMessages(parsed.resolves, "cc");
 }
 
-function resolveMessages(ids: number[], by: "cc" | "user"): Loc[] {
+function resolveMessages(ids: number[], by: "cc"): Loc[] {
   const touched: Loc[] = [];
   const now = new Date().toISOString();
   for (const id of ids) {
@@ -138,6 +140,8 @@ function counts(boardId: string, nodeId: string): { marked: number; open: number
 
 // The status a board node should end up in after a post, given the status the
 // caller asked for. Unmarked nodes keep the requested status (old behaviour).
+// While a question is open the node shows needs-reply and the agent's own
+// choice waits in awaiting_base_status; once none is open it comes back.
 export function derivedNodeStatus(
   boardId: string,
   nodeId: string,
@@ -146,14 +150,31 @@ export function derivedNodeStatus(
 ): string | undefined {
   const c = counts(boardId, nodeId);
   if (c.marked === 0) return requested;
-  if (c.open > 0) return "needs-reply";
-  // Nothing open any more: a needs-reply (requested, or left over) drops back
-  // to discussing; otherwise the caller's choice stands (undefined = keep the
-  // caller's own default handling).
-  if (requested === undefined) {
-    return current === "needs-reply" ? "discussing" : undefined;
+  const base = (
+    db
+      .prepare("SELECT awaiting_base_status AS b FROM nodes WHERE board_id = ? AND id = ?")
+      .get(boardId, nodeId) as { b: string | null } | null
+  )?.b;
+  if (c.open > 0) {
+    const keep =
+      requested && requested !== "needs-reply"
+        ? requested
+        : (base ?? (current && current !== "needs-reply" ? current : null));
+    db.run(
+      "UPDATE nodes SET awaiting_base_status = ? WHERE board_id = ? AND id = ?",
+      [keep, boardId, nodeId],
+    );
+    return "needs-reply";
   }
-  return requested === "needs-reply" ? "discussing" : requested;
+  // Nothing open any more: needs-reply gives way to the agent's own choice.
+  db.run(
+    "UPDATE nodes SET awaiting_base_status = NULL WHERE board_id = ? AND id = ?",
+    [boardId, nodeId],
+  );
+  if (requested !== undefined) {
+    return requested === "needs-reply" ? (base ?? "discussing") : requested;
+  }
+  return current === "needs-reply" ? (base ?? "discussing") : undefined;
 }
 
 // Re-derive a board node's status outside a post (a message on it was
@@ -188,25 +209,6 @@ export function openAwaitingIds(boardId: string, nodeId: string): number[] {
       )
       .all(boardId, nodeId) as { id: number }[]
   ).map((r) => r.id);
-}
-
-// POST /resolve-awaiting { thread_item_id } — the user marks a message
-// answered from the UI.
-export function handleResolveAwaiting(body: { thread_item_id?: unknown }) {
-  const id = Number(body?.thread_item_id);
-  if (!Number.isInteger(id) || id <= 0) {
-    return { ok: false, error: "thread_item_id required" };
-  }
-  const row = db
-    .prepare("SELECT board_id, node_id, awaiting FROM thread_items WHERE id = ?")
-    .get(id) as (Loc & { awaiting: string | null }) | null;
-  if (!row) return { ok: false, error: "message not found" };
-  if (row.awaiting !== "open") return { ok: true, changed: false };
-  resolveMessages([id], "user");
-  syncAwaitingNodeStatus(row.board_id, row.node_id);
-  broadcast(row.board_id, { type: "thread-update", node_id: row.node_id, source: "system" });
-  broadcastAwaitingChanged();
-  return { ok: true, changed: true };
 }
 
 // After a CC post on a map / diagram (no node status of their own): record
@@ -294,6 +296,3 @@ export function handleListAwaiting(url: URL) {
   return { ok: true, items: listAwaiting(sessionId, includeClosed) };
 }
 
-export const routes = {
-  "/resolve-awaiting": handleResolveAwaiting,
-};

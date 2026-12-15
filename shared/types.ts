@@ -9,6 +9,7 @@ export type NodeStatus =
   | "adopted"
   | "rejected"
   | "needs-reply"
+  | "working"
   | "done";
 // "external" = an automated relay posted via /notify-session (NOT the user).
 export type ThreadSource = "user" | "cc" | "system" | "external";
@@ -26,9 +27,11 @@ export type ThreadSource = "user" | "cc" | "system" | "external";
 
 // "Still in motion" — the topic is not yet decided either way. needs-reply
 // counts because the assistant is explicitly asking for input.
+// working = an agent is working on this node (set and cleared by the agent).
 export const IN_PROGRESS_NODE_STATUSES: readonly NodeStatus[] = [
   "pending",
   "discussing",
+  "working",
   "needs-reply",
 ];
 

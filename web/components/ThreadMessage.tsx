@@ -96,8 +96,8 @@ function ThreadMessageImpl({
             {formatThreadTimestamp(item.created_at)}
           </span>
         )}
+        <AwaitingBadge item={item} />
       </span>
-      <AwaitingBadge item={item} />
       <MDView text={item.text} />
     </div>
   );

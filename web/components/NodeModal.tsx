@@ -142,8 +142,8 @@ export function NodeModal({
                         <span className="thread-msg-time" title={it.created_at}>
                           {formatThreadTimestamp(it.created_at)}
                         </span>
+                        <AwaitingBadge item={it} />
                       </div>
-                      <AwaitingBadge item={it} />
                       <span className="modal-msg-actions">
                         <MessageActions
                           threadItemId={it.id}

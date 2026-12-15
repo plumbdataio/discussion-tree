@@ -44,10 +44,18 @@ async function fetchView() {
 // until that message is resolved (broker/awaiting.ts); resolve them first.
 async function resolveOpen(boardIdArg: string, nodeId: string) {
   const v = await get<any>(`${broker.url}/api/board/${boardIdArg}`);
-  for (const t of v.json.threads[nodeId] ?? []) {
-    if (t.awaiting === "open") {
-      await post(`${broker.url}/resolve-awaiting`, { thread_item_id: t.id });
-    }
+  const open = (v.json.threads[nodeId] ?? [])
+    .filter((t: any) => t.awaiting === "open")
+    .map((t: any) => t.id);
+  if (open.length) {
+    await post(`${broker.url}/post-to-node`, {
+      issue_ids: [],
+      board_id: boardIdArg,
+      node_id: nodeId,
+      message: "resolved",
+      awaits_reply: false,
+      resolves: open,
+    });
   }
 }
 

@@ -300,6 +300,7 @@
   "node_status": {
     "pending": "Pending",
     "discussing": "Discussing",
+    "working": "Agent working",
     "resolved": "Resolved",
     "agreed": "Agreed",
     "adopted": "Adopted",
@@ -588,9 +589,6 @@
   "awaiting": {
     "open": "Awaiting answer",
     "answered": "Answered",
-    "resolve": "Mark resolved",
-    "resolve_title": "Mark this question resolved and remove it from the awaiting list",
-    "resolve_failed": "Could not mark it resolved",
     "list_title": "Awaiting your answer",
     "include_closed": "Include closed boards",
     "empty": "Nothing is awaiting your answer",

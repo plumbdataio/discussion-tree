@@ -99,15 +99,49 @@ describe("awaiting marks", () => {
     expect(await statusOf(b, "a")).toBe("needs-reply");
   });
 
-  test("the user can mark a question resolved from the UI", async () => {
-    const b = await newBoard("user");
-    const q = await say(b, "a", "ok?", { awaits_reply: true });
-    const r = await post<{ ok: boolean; changed: boolean }>(
-      `${broker.url}/resolve-awaiting`,
-      { thread_item_id: q.json.message_id },
-    );
-    expect(r.json).toEqual({ ok: true, changed: true });
-    expect(await statusOf(b, "a")).toBe("discussing");
+  test("needs-reply outranks working; the agent's working comes back once resolved", async () => {
+    const b = await newBoard("working");
+    await say(b, "a", "on it", { awaits_reply: false, status: "working" });
+    expect(await statusOf(b, "a")).toBe("working");
+    const q = await say(b, "a", "which one?", { awaits_reply: true, status: "working" });
+    expect(await statusOf(b, "a")).toBe("needs-reply");
+    // answered on another node: node a goes back to the agent's choice
+    await say(b, "b", "settled there", { awaits_reply: false, resolves: [q.json.message_id] });
+    expect(await statusOf(b, "a")).toBe("working");
+  });
+
+  test("a user reply does not clear working", async () => {
+    const b = await newBoard("userworking");
+    await say(b, "a", "on it", { awaits_reply: false, status: "working" });
+    const pending = fetch(`${broker.url}/submit-answer`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ board_id: b, node_id: "a", text: "how is it going?" }),
+    });
+    await new Promise((r) => setTimeout(r, 120));
+    const polled = await post<{ messages: any[] }>(`${broker.url}/poll-messages`, {
+      session_id: sessionId,
+    });
+    await pending;
+    expect(polled.json.messages.length).toBeGreaterThan(0);
+    expect(await statusOf(b, "a")).toBe("working");
+  });
+
+  test("a user reply on a node with an open question carries its id to the agent", async () => {
+    const b = await newBoard("pollids");
+    const q = await say(b, "a", "q?", { awaits_reply: true });
+    const pending = fetch(`${broker.url}/submit-answer`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ board_id: b, node_id: "a", text: "answer" }),
+    });
+    await new Promise((r) => setTimeout(r, 120));
+    const polled = await post<{ messages: any[] }>(`${broker.url}/poll-messages`, {
+      session_id: sessionId,
+    });
+    await pending;
+    const m = polled.json.messages.find((x: any) => x.board_id === b);
+    expect(m.open_awaiting_ids).toEqual([q.json.message_id]);
   });
 
   test("needs-reply is never set by hand", async () => {
@@ -156,7 +190,7 @@ describe("awaiting marks", () => {
   test("the board delta carries awaiting states of existing rows", async () => {
     const b = await newBoard("delta");
     const q = await say(b, "a", "q?", { awaits_reply: true });
-    await post(`${broker.url}/resolve-awaiting`, { thread_item_id: q.json.message_id });
+    await say(b, "a", "done", { awaits_reply: false, resolves: [q.json.message_id] });
     const d = (await get<any>(`${broker.url}/api/board/${b}/threads?after=${q.json.message_id}`)).json;
     expect(d.awaiting_states[String(q.json.message_id)]).toBe("answered");
   });
