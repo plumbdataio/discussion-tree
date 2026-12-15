@@ -11,6 +11,11 @@
   --user-border: #fde68a;
   --cc: #f0f9ff;
   --cc-border: #bae6fd;
+  /* A CC message awaiting the user's answer: pale cherry-blossom pink, kept
+     light on purpose (the user looks at it all day). */
+  --awaiting-bg: #fdf6f8;
+  --awaiting-border: #f3cfdb;
+  --awaiting-fg: #c2416f;
   /* System-command notices (e.g. a /compact sent from the WebUI) — pale green,
      distinct from user (yellow) and CC (blue) bubbles. */
   --command: #f0fdf4;
@@ -5279,6 +5284,9 @@ button.secondary {
   --user: #2d2818;
   --user-border: #5a4f1f;
   --cc: #102536;
+  --awaiting-bg: #2a1820;
+  --awaiting-border: #5a2f40;
+  --awaiting-fg: #f0a6c0;
   --cc-border: #1f4669;
   --command: #102a1c;
   --command-border: #1f5237;
@@ -8641,4 +8649,99 @@ ul.maps li.current .sidebar-map-link {
 .react-flow__controls-button.map-control-active svg {
   color: #fff;
   stroke: #fff;
+}
+
+/* Messages awaiting the user's answer (AwaitingBadge / broker/awaiting.ts). */
+.thread-msg.awaiting-open,
+.node-modal-msg.awaiting-open {
+  background: var(--awaiting-bg);
+  border-color: var(--awaiting-border);
+}
+/* Its own line under the sender/time row, so a narrow card never squeezes the
+   sender name. */
+.awaiting-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 4px;
+}
+.awaiting-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.awaiting-badge.is-open {
+  color: var(--awaiting-fg);
+  background: var(--panel);
+  border: 1px solid var(--awaiting-border);
+}
+.awaiting-badge.is-answered {
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+.awaiting-resolve {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  padding: 0 4px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.awaiting-resolve:hover {
+  color: var(--text);
+}
+.awaiting-count {
+  color: var(--awaiting-fg);
+  background: var(--awaiting-bg);
+  border: 1px solid var(--awaiting-border);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.awaiting-list-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--awaiting-border);
+  background: var(--awaiting-bg);
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  color: var(--text);
+}
+.awaiting-list-item:hover {
+  border-color: var(--awaiting-fg);
+}
+.awaiting-list-where {
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.awaiting-list-text {
+  font-size: 13px;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-wrap;
+}
+.awaiting-list-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
 }

@@ -45,7 +45,7 @@ afterAll(async () => {
 function postCC(nodeId: string, message: string, status = "discussing") {
   return post<{ ok: boolean; message_id: number }>(
     `${broker.url}/post-to-node`,
-    { issue_ids: [], board_id: boardId, node_id: nodeId, message, status },
+    { issue_ids: [], board_id: boardId, node_id: nodeId, message, status, awaits_reply: status === "needs-reply" },
   );
 }
 

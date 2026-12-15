@@ -42,6 +42,17 @@ async function fetchStatus(boardId: string): Promise<string> {
   return r.json.board.status;
 }
 
+// A node holding a message that awaits the user's answer keeps needs-reply
+// until that message is resolved (broker/awaiting.ts); resolve them first.
+async function resolveOpen(boardIdArg: string, nodeId: string) {
+  const v = await get<any>(`${broker.url}/api/board/${boardIdArg}`);
+  for (const t of v.json.threads[nodeId] ?? []) {
+    if (t.awaiting === "open") {
+      await post(`${broker.url}/resolve-awaiting`, { thread_item_id: t.id });
+    }
+  }
+}
+
 describe("board status auto-rollup", () => {
   test("a fresh board with pending items is 'discussing'", async () => {
     const b = await newBoard("init");
@@ -144,12 +155,12 @@ describe("board status auto-rollup", () => {
     };
     expect((await statsOf()).needs_reply).toBe(0);
 
-    await post(`${broker.url}/set-node-status`, {
+    await post(`${broker.url}/post-to-node`, { message: "question?", awaits_reply: true, issue_ids: [],
       board_id: b,
       node_id: "n1",
       status: "needs-reply",
     });
-    await post(`${broker.url}/set-node-status`, {
+    await post(`${broker.url}/post-to-node`, { message: "question?", awaits_reply: true, issue_ids: [],
       board_id: b,
       node_id: "n2",
       status: "needs-reply",
@@ -157,6 +168,7 @@ describe("board status auto-rollup", () => {
     expect((await statsOf()).needs_reply).toBe(2);
 
     // Clearing one flag back to a non-needs-reply status decrements it.
+    await resolveOpen(b, "n1");
     await post(`${broker.url}/set-node-status`, {
       board_id: b,
       node_id: "n1",

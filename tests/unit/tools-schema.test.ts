@@ -28,7 +28,7 @@ describe("MCP tool input schemas", () => {
     expect(enums).toContain("active");
   });
 
-  test("set_node_status enum is the current 8-value node taxonomy", () => {
+  test("set_node_status enum is the node taxonomy minus needs-reply (derived from awaiting marks)", () => {
     const t: any = findTool("set_node_status");
     const enums: string[] = t.inputSchema.properties.status.enum;
     for (const expected of [
@@ -38,10 +38,21 @@ describe("MCP tool input schemas", () => {
       "agreed",
       "adopted",
       "rejected",
-      "needs-reply",
       "done",
     ]) {
       expect(enums).toContain(expected);
+    }
+    expect(enums).not.toContain("needs-reply");
+  });
+
+  test("every tool that posts a CC message requires awaits_reply", () => {
+    // Derived from the tool list, so a new post_* tool can't skip the mark.
+    const posting = TOOLS.filter((t: any) => t.name.startsWith("post_"));
+    expect(posting.length).toBeGreaterThanOrEqual(4);
+    for (const t of posting as any[]) {
+      expect(t.inputSchema.required).toContain("awaits_reply");
+      expect(t.inputSchema.properties.awaits_reply.type).toBe("boolean");
+      expect(t.inputSchema.properties.resolves.type).toBe("array");
     }
   });
 });

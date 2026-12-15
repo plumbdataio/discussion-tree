@@ -157,6 +157,16 @@ export async function pollAndPushMessages(mcp: Server): Promise<void> {
       // exact ids it needs. Other message kinds (e.g. feedback_logged
       // notifications) don't expect a UI reply, so skip the reminder.
       const reminderParts: string[] = [];
+      // Only when this node still holds the agent's open questions (usually
+      // nothing is added): ask it to resolve the ones this reply answers.
+      const openIds: number[] = Array.isArray((msg as any).open_awaiting_ids)
+        ? (msg as any).open_awaiting_ids
+        : [];
+      if (openIds.length > 0 && (kind === "user_input_relay" || kind === "map_chat")) {
+        reminderParts.push(
+          `[discussion-tree] Your messages on this node still awaiting the user's answer: ${openIds.join(", ")}. When your reply settles one, pass resolves=[…] with its id.`,
+        );
+      }
       if (kind === "user_input_relay" && msg.board_id && msg.node_id) {
         reminderParts.push(
           `[discussion-tree] Also mirror your reply via post_to_node(board_id="${msg.board_id}", node_id="${msg.node_id}", status=…). Reply before you act: don't go quiet and act on your own reading of the message. Answer what you know now; if the answer needs a lookup, check first when it's quick, or say what you'll check — never guess and correct afterwards.`,

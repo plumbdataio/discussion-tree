@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, Clock, Cog, ScrollText, Shrink, Wand2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { showToast } from "./Toast.tsx";
+import { AwaitingListButton } from "./AwaitingListButton.tsx";
 import type {
   Activity,
   BoardThreadDelta,
@@ -60,6 +61,9 @@ import { isUnreadThreadItem, countsAsUnreadSource } from "../utils/threadSource.
 // switches.
 export function BoardApp({ boardId }: { boardId: string | null }) {
   const { t } = useTranslation();
+  // Bumped by the awaiting-update broadcast so the header's awaiting count
+  // refetches (that list spans the session's other boards too).
+  const [awaitingTick, setAwaitingTick] = useState(0);
   const [data, setData] = useState<BoardView | null>(null);
   // Per-account 5h/7d usage for THIS board's owner session (its subscription),
   // fed by the Sidebar's poll via the shared per-session store. null until the
@@ -539,6 +543,8 @@ export function BoardApp({ boardId }: { boardId: string | null }) {
           // sends are all in the incremental delta — no full board download.
           void syncDelta();
           return;
+        } else if (msg.type === "awaiting-update") {
+          setAwaitingTick((n) => n + 1);
         } else if (msg.type === "activity") {
           const sid: string = msg.session_id;
           setActivitiesBySession((prev) => ({
@@ -851,6 +857,10 @@ export function BoardApp({ boardId }: { boardId: string | null }) {
               grows leftward): inserting at the front extends the row LEFT and
               leaves every action button to its right pinned in place, so its
               appear/disappear never shifts what the user is reaching for. */}
+          <AwaitingListButton
+            sessionId={ownerSessionId}
+            refreshKey={`${awaitingTick}:${data.board.id}`}
+          />
           {(() => {
             const unread = Object.values(data.threads)
               .flat()

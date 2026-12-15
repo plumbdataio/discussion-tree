@@ -36,6 +36,7 @@ function isLogNode(boardId: string, nodeId: string): boolean {
   return row?.is_log === 1;
 }
 import { generateId, insertNodesRecursive, maxChildPos } from "./helpers.ts";
+import { openAwaitingIds } from "./awaiting.ts";
 
 // Helper: any node-structure / node-status mutation may flip the parent
 // board's auto-rollup status (discussing ↔ settled). Run after every such
@@ -230,6 +231,24 @@ export function handleSetNodeStatus(body: any) {
     return {
       ok: false,
       error: "concern.status is fixed — only item statuses are mutable",
+    };
+  }
+
+  // needs-reply follows from messages awaiting the user's answer
+  // (broker/awaiting.ts) and is never set by hand; a node that still holds an
+  // open one stays needs-reply until those messages are resolved.
+  if (body.status === "needs-reply") {
+    return {
+      ok: false,
+      error:
+        'status "needs-reply" is not set by hand: post the question with post_to_node(awaits_reply=true) and the node shows needs-reply until that message is resolved.',
+    };
+  }
+  const open = openAwaitingIds(body.board_id, body.node_id);
+  if (open.length > 0) {
+    return {
+      ok: false,
+      error: `this node still has message(s) awaiting the user's answer (${open.join(", ")}). Resolve them first — post_to_node(..., resolves=[${open.join(", ")}]) — then set the status.`,
     };
   }
 

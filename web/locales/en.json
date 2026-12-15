@@ -20,7 +20,8 @@
     "unread_count_button": "Mark all {{count}} unread as read",
     "unread_count_title": "Mark all {{count}} unread items as read",
     "unread_confirm": "Mark all {{count}} unread items as read?",
-    "mark_all_read_failed": "Failed to mark all as read"
+    "mark_all_read_failed": "Failed to mark all as read",
+    "awaiting_count_button": "{{count}} awaiting"
   },
   "sidebar": {
     "sessions": "Sessions",
@@ -583,5 +584,16 @@
     "copied": "Link copied",
     "copy_failed": "Could not copy the link",
     "node_hidden": "The linked node is hidden by the current filter"
+  },
+  "awaiting": {
+    "open": "Awaiting answer",
+    "answered": "Answered",
+    "resolve": "Mark resolved",
+    "resolve_title": "Mark this question resolved and remove it from the awaiting list",
+    "resolve_failed": "Could not mark it resolved",
+    "list_title": "Awaiting your answer",
+    "include_closed": "Include closed boards",
+    "empty": "Nothing is awaiting your answer",
+    "load_failed": "Could not load the list"
   }
 }

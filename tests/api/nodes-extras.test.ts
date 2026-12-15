@@ -231,7 +231,7 @@ describe("/api/board view shape", () => {
       message: "first",
       status: "discussing",
     });
-    await post(`${broker.url}/post-to-node`, {
+    await post(`${broker.url}/post-to-node`, { awaits_reply: true,
       issue_ids: [],
       board_id: boardId,
       node_id: "I2A",

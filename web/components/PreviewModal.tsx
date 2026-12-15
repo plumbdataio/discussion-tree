@@ -34,7 +34,7 @@ export function PreviewModal({
   // false for a small dialog that should keep its own fixed width.
   resizable?: boolean;
   ariaLabel?: string;
-  children: React.ReactNode;
+  children?: React.ReactNode;
 }) {
   const { t } = useTranslation();
   usePreviewModalLock();

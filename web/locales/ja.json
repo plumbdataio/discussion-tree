@@ -20,7 +20,8 @@
     "unread_count_button": "未読 {{count}} 件 すべて既読化",
     "unread_count_title": "{{count}} 件の未読をすべて既読にします",
     "unread_confirm": "{{count}} 件の未読をすべて既読にしますか？",
-    "mark_all_read_failed": "既読化に失敗しました"
+    "mark_all_read_failed": "既読化に失敗しました",
+    "awaiting_count_button": "回答待ち {{count}}件"
   },
   "sidebar": {
     "sessions": "セッション一覧",
@@ -583,5 +584,16 @@
     "copied": "リンクをコピーしました",
     "copy_failed": "リンクをコピーできませんでした",
     "node_hidden": "リンク先のノードは、今の絞り込みでは表示されていません"
+  },
+  "awaiting": {
+    "open": "回答待ち",
+    "answered": "回答済み",
+    "resolve": "解決済みにする",
+    "resolve_title": "この問いを解決済みにして、回答待ちの一覧から外します",
+    "resolve_failed": "解決済みにできませんでした",
+    "list_title": "回答待ちの一覧",
+    "include_closed": "閉じたボードも表示",
+    "empty": "回答待ちのメッセージはありません",
+    "load_failed": "一覧を読み込めませんでした"
   }
 }

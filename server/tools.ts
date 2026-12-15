@@ -14,6 +14,37 @@ import { brokerFetch, fetchImage } from "./broker-client.ts";
 import { ONBOARD_GUIDE } from "./onboard-guide.ts";
 import { ensureSession, getSessionId } from "./state.ts";
 
+// "Awaiting the user's answer" inputs, shared by every tool that posts a CC
+// message (post_to_node, post_to_map_node, post_to_issue, post_diagram_chat).
+// Defined once so the four can't drift. See broker/awaiting.ts.
+const AWAITING_PROPS = {
+  awaits_reply: {
+    type: "boolean" as const,
+    description:
+      "REQUIRED. true when this message asks the user something or needs their decision (it is shown as awaiting their answer, listed in their awaiting list, and its node shows needs-reply until resolved); false for a report that needs nothing from them. Decide every time — this is how the user finds what is waiting on them across many threads.",
+  },
+  resolves: {
+    type: "array" as const,
+    items: { type: "integer" as const },
+    description:
+      "message_ids of YOUR earlier messages (awaits_reply=true) that this post settles: their question was answered (here or on another node), or you are re-asking it in this message. They stop being listed as awaiting. Omit when none.",
+  },
+};
+
+// The MCP-side requirement (the broker accepts a missing awaits_reply so old
+// internal callers keep working; agents must always choose).
+function awaitingArgs(
+  a: { awaits_reply?: unknown; resolves?: unknown },
+): { awaits_reply: boolean; resolves?: unknown } | { error: string } {
+  if (typeof a.awaits_reply !== "boolean") {
+    return {
+      error:
+        "awaits_reply is required: true if this message asks the user something / needs their decision, false if it is a report.",
+    };
+  }
+  return { awaits_reply: a.awaits_reply, resolves: a.resolves };
+}
+
 export const TOOLS = [
   {
     name: "onboard",
@@ -114,7 +145,7 @@ export const TOOLS = [
   {
     name: "post_to_node",
     description:
-      "Post your reply to a node's UI thread AND set the node's status in one call. node_id MUST point to an ITEM — the broker REJECTS a post targeting a concern (concerns are category headers with no thread; the post would be stranded). To post under a concern, pick one of its items or add one with add_item. The status parameter is REQUIRED — it represents where this node stands AFTER your post, forcing you to make the status decision explicit each time you respond. Use 'discussing' for ongoing back-and-forth without a decision yet; 'adopted' / 'rejected' / 'agreed' / 'resolved' to mark a decision; 'needs-reply' to flag for user attention. The broker inserts the message first, then logs the status transition (if changed), so the timeline reads naturally: message → status change. ISSUE IDS: an issue id written in a backtick code span (iss_...) becomes a clickable link in the UI that opens that issue — so whenever a message is about a specific issue (filing it, changing its state, discussing it) write the id as a code span, not the title alone, and keep its exact form; reformatting breaks the link. IMAGES YOU RECEIVE: when the relayed message text contains a line like \"[image] /Users/.../uploads/<board>/img_xxx.png\", use the Read tool on that path BEFORE you reply (Read handles PNG/JPG natively) — the image is part of the user's answer, so don't reply without looking at it.",
+      "Post your reply to a node's UI thread AND set the node's status in one call. node_id MUST point to an ITEM — the broker REJECTS a post targeting a concern (concerns are category headers with no thread; the post would be stranded). To post under a concern, pick one of its items or add one with add_item. The status parameter is REQUIRED — it represents where this node stands AFTER your post, forcing you to make the status decision explicit each time you respond. Use 'discussing' for ongoing back-and-forth without a decision yet; 'adopted' / 'rejected' / 'agreed' / 'resolved' to mark a decision. 'needs-reply' is NOT set by hand: pass awaits_reply=true on a message that asks the user something and the node shows needs-reply until that message is resolved (resolves=[…] on a later post). The broker inserts the message first, then logs the status transition (if changed), so the timeline reads naturally: message → status change. ISSUE IDS: an issue id written in a backtick code span (iss_...) becomes a clickable link in the UI that opens that issue — so whenever a message is about a specific issue (filing it, changing its state, discussing it) write the id as a code span, not the title alone, and keep its exact form; reformatting breaks the link. IMAGES YOU RECEIVE: when the relayed message text contains a line like \"[image] /Users/.../uploads/<board>/img_xxx.png\", use the Read tool on that path BEFORE you reply (Read handles PNG/JPG natively) — the image is part of the user's answer, so don't reply without looking at it.",
     inputSchema: {
       type: "object" as const,
       properties: {
@@ -130,11 +161,10 @@ export const TOOLS = [
             "agreed",
             "adopted",
             "rejected",
-            "needs-reply",
             "done",
           ],
           description:
-            "Status the node should be in AFTER this post. 'discussing' if ongoing without decision; 'adopted'/'rejected'/'agreed'/'resolved' for decisions; 'needs-reply' to flag for user attention.",
+            "Status the node should be in AFTER this post. 'discussing' if ongoing without decision; 'adopted'/'rejected'/'agreed'/'resolved' for decisions. (needs-reply follows from awaits_reply.)",
         },
         issue_ids: {
           type: "array" as const,
@@ -142,8 +172,9 @@ export const TOOLS = [
           description:
             "Issues this message belongs to (from list_issues). REQUIRED — pass [] when it genuinely belongs to none, but decide rather than defaulting: this is what makes an issue's conversation readable as one timeline across boards. A message covering two issues gets both ids.",
         },
+        ...AWAITING_PROPS,
       },
-      required: ["board_id", "node_id", "message", "status", "issue_ids"],
+      required: ["board_id", "node_id", "message", "status", "issue_ids", "awaits_reply"],
     },
   },
   {
@@ -222,7 +253,7 @@ export const TOOLS = [
   {
     name: "set_node_status",
     description:
-      "Update a node's status. Status is an ITEM-level concept: mark items when their decision lands. CONCERNS (category headers) do NOT carry a meaningful status — concern.status is FROZEN at 'pending' and set_node_status on a concern node is REJECTED, so don't try to mutate it; the board's discussing/settled rollup looks only at item statuses. Status values capture different stages depending on the board's goal (option-decision board / Q&A board / agreement-building / etc): 'pending' (not started), 'discussing' (in progress), 'resolved' (handled, generic done), 'agreed' (consensus reached on this point), 'adopted' (this option was chosen as THE alternative), 'rejected' (this option was NOT chosen / dismissed; node greyed out in UI), 'needs-reply' (user is flagging this for the assistant's attention; vivid border in UI), 'done' (TODO-style completion — useful for feature-tracker boards where each item is a deliverable).",
+      "Update a node's status. Status is an ITEM-level concept: mark items when their decision lands. CONCERNS (category headers) do NOT carry a meaningful status — concern.status is FROZEN at 'pending' and set_node_status on a concern node is REJECTED, so don't try to mutate it; the board's discussing/settled rollup looks only at item statuses. Status values capture different stages depending on the board's goal (option-decision board / Q&A board / agreement-building / etc): 'pending' (not started), 'discussing' (in progress), 'resolved' (handled, generic done), 'agreed' (consensus reached on this point), 'adopted' (this option was chosen as THE alternative), 'rejected' (this option was NOT chosen / dismissed; node greyed out in UI), 'done' (TODO-style completion — useful for feature-tracker boards where each item is a deliverable). 'needs-reply' is not set here: it follows from a message posted with awaits_reply=true, and a node holding such an open message refuses other statuses until it is resolved.",
     inputSchema: {
       type: "object" as const,
       properties: {
@@ -237,7 +268,6 @@ export const TOOLS = [
             "agreed",
             "adopted",
             "rejected",
-            "needs-reply",
             "done",
           ],
         },
@@ -802,8 +832,9 @@ export const TOOLS = [
           description:
             "Issues this message belongs to (from list_issues). REQUIRED — pass [] when it genuinely belongs to none, but decide rather than defaulting: this is what makes an issue's conversation readable as one timeline across boards. A message covering two issues gets both ids.",
         },
+        ...AWAITING_PROPS,
       },
-      required: ["map_id", "message", "issue_ids"],
+      required: ["map_id", "message", "issue_ids", "awaits_reply"],
     },
   },
   {
@@ -1034,11 +1065,10 @@ export const TOOLS = [
             "agreed",
             "adopted",
             "rejected",
-            "needs-reply",
             "done",
           ],
           description:
-            "Status of the thread afterwards. Use needs-reply ONLY when you cannot proceed without an answer.",
+            "Status of the thread afterwards. (needs-reply follows from awaits_reply.)",
         },
         issue_ids: {
           type: "array" as const,
@@ -1046,8 +1076,9 @@ export const TOOLS = [
           description:
             "Other issues this message also belongs to. The issue you are posting on is linked for you.",
         },
+        ...AWAITING_PROPS,
       },
-      required: ["issue_id", "message", "status"],
+      required: ["issue_id", "message", "status", "awaits_reply"],
     },
   },
   {
@@ -1271,8 +1302,9 @@ export const TOOLS = [
           description:
             "Issues this message belongs to (from list_issues). REQUIRED — pass [] when it genuinely belongs to none, but decide rather than defaulting: this is what makes an issue's conversation readable as one timeline across boards. A message covering two issues gets both ids.",
         },
+        ...AWAITING_PROPS,
       },
-      required: ["diagram_id", "message", "issue_ids"],
+      required: ["diagram_id", "message", "issue_ids", "awaits_reply"],
     },
   },
 ];
@@ -1408,7 +1440,11 @@ export async function dispatchToolCall(
           message: string;
           status: string;
           issue_ids?: string[];
+          awaits_reply?: boolean;
+          resolves?: number[];
         };
+        const aw = awaitingArgs(a);
+        if ("error" in aw) return textResult(aw.error, true);
         const res = await brokerFetch<
           BoardStatusChangeResponse & {
             ok?: boolean;
@@ -1422,6 +1458,7 @@ export async function dispatchToolCall(
           message: a.message,
           status: a.status,
           issue_ids: a.issue_ids,
+          ...aw,
         });
         if (res && res.ok === false) {
           return textResult(res.error ?? "post_to_node failed", true);
@@ -2045,12 +2082,16 @@ export async function dispatchToolCall(
           node_id?: string;
           message: string;
           issue_ids?: string[];
+          awaits_reply?: boolean;
+          resolves?: number[];
         };
+        const aw = awaitingArgs(a);
+        if ("error" in aw) return textResult(aw.error, true);
         const res = await brokerFetch<{
           ok: boolean;
           message_id?: number;
           error?: string;
-        }>("/map-post", a);
+        }>("/map-post", { ...a, ...aw });
         if (!res.ok)
           return textResult(res.error ?? "post_to_map_node failed", true);
         return textResult(
@@ -2239,13 +2280,17 @@ export async function dispatchToolCall(
           message: string;
           status?: string;
           issue_ids?: string[];
+          awaits_reply?: boolean;
+          resolves?: number[];
         };
+        const aw = awaitingArgs(a);
+        if ("error" in aw) return textResult(aw.error, true);
         const res = await brokerFetch<{
           ok: boolean;
           error?: string;
           message_id?: number;
           location?: { board_id: string; node_id: string };
-        }>("/issue-chat-post", a);
+        }>("/issue-chat-post", { ...a, ...aw });
         if (!res.ok) return textResult(res.error ?? "post failed", true);
         return textResult(
           `Posted on issue ${a.issue_id} (message_id=${res.message_id}). ` +
@@ -2453,13 +2498,18 @@ export async function dispatchToolCall(
           diagram_id: string;
           message: string;
           issue_ids?: string[];
+          awaits_reply?: boolean;
+          resolves?: number[];
         };
+        const aw = awaitingArgs(a);
+        if ("error" in aw) return textResult(aw.error, true);
         const res = await brokerFetch<{ ok: boolean; error?: string }>(
           "/post-diagram-chat",
           {
             diagram_id: a.diagram_id,
             message: a.message,
             issue_ids: a.issue_ids,
+            ...aw,
           },
         );
         if (!res.ok)

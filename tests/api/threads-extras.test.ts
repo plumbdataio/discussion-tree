@@ -40,6 +40,17 @@ async function fetchView() {
   return r.json;
 }
 
+// A node holding a message that awaits the user's answer keeps needs-reply
+// until that message is resolved (broker/awaiting.ts); resolve them first.
+async function resolveOpen(boardIdArg: string, nodeId: string) {
+  const v = await get<any>(`${broker.url}/api/board/${boardIdArg}`);
+  for (const t of v.json.threads[nodeId] ?? []) {
+    if (t.awaiting === "open") {
+      await post(`${broker.url}/resolve-awaiting`, { thread_item_id: t.id });
+    }
+  }
+}
+
 describe("post-to-node — status changes and timeline shape", () => {
   test("post-to-node persists a cc thread item before the status_change row", async () => {
     await post(`${broker.url}/post-to-node`, {
@@ -63,7 +74,7 @@ describe("post-to-node — status changes and timeline shape", () => {
   test("status_change text uses 'old:new' format", async () => {
     // Re-status to a new value — the diff text should include the previous
     // status and the next one separated by colons.
-    await post(`${broker.url}/post-to-node`, {
+    await post(`${broker.url}/post-to-node`, { awaits_reply: true,
       issue_ids: [],
       board_id: boardId,
       node_id: "ti1",
@@ -112,6 +123,7 @@ describe("post-to-node — status changes and timeline shape", () => {
 
   test("post-to-node without status falls back to bumping to discussing", async () => {
     // Reset by setting node status to pending first via set-node-status.
+    await resolveOpen(boardId, "ti1");
     await post(`${broker.url}/set-node-status`, {
       board_id: boardId,
       node_id: "ti1",
@@ -162,7 +174,7 @@ describe("submit-answer pulls a node back into 'discussing'", () => {
   };
 
   test("a user reply clears 'needs-reply' back to 'discussing'", async () => {
-    await post(`${broker.url}/set-node-status`, {
+    await post(`${broker.url}/post-to-node`, { message: "question?", awaits_reply: true, issue_ids: [],
       board_id: boardId,
       node_id: "ti1",
       status: "needs-reply",
@@ -173,7 +185,7 @@ describe("submit-answer pulls a node back into 'discussing'", () => {
   });
 
   test("the auto-transition is logged as a system thread item", async () => {
-    await post(`${broker.url}/set-node-status`, {
+    await post(`${broker.url}/post-to-node`, { message: "question?", awaits_reply: true, issue_ids: [],
       board_id: boardId,
       node_id: "ti1",
       status: "needs-reply",
@@ -189,6 +201,7 @@ describe("submit-answer pulls a node back into 'discussing'", () => {
   });
 
   test("a settled status (adopted) is NOT disturbed by a user reply", async () => {
+    await resolveOpen(boardId, "ti1");
     await post(`${broker.url}/set-node-status`, {
       board_id: boardId,
       node_id: "ti1",
@@ -226,7 +239,7 @@ describe("mark-thread-items-read / mark-board-read", () => {
 
   test("mark-board-read flips read_at on every cc-authored thread item", async () => {
     // Seed: one CC message on a node.
-    await post(`${broker.url}/post-to-node`, {
+    await post(`${broker.url}/post-to-node`, { awaits_reply: true,
       issue_ids: [],
       board_id: boardId,
       node_id: "ti1",

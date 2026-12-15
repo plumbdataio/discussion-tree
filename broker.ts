@@ -28,6 +28,10 @@ import {
 import { routes as boardsRoutes } from "./broker/boards.ts";
 import { routes as checklistRoutes } from "./broker/checklist.ts";
 import { routes as favoritesRoutes } from "./broker/favorites.ts";
+import {
+  routes as awaitingRoutes,
+  handleListAwaiting,
+} from "./broker/awaiting.ts";
 import { routes as feedbackRoutes } from "./broker/feedback.ts";
 import { routes as globalBannerRoutes } from "./broker/global-banner.ts";
 import {
@@ -156,6 +160,7 @@ const POST_ROUTES: Record<string, RouteHandler> = {
   ...contextUsageRoutes,
   ...sessionModelRoutes,
   ...favoritesRoutes,
+  ...awaitingRoutes,
   ...globalBannerRoutes,
   ...backupHealthRoutes,
   ...mapRoutes,
@@ -369,6 +374,11 @@ try {
 
     if (req.method === "GET" && path === "/api/sessions") {
       return jsonResponse(req, handleListSessions());
+    }
+
+    // Messages awaiting the user's answer, across one session's surfaces.
+    if (req.method === "GET" && path === "/api/awaiting") {
+      return jsonResponse(req, handleListAwaiting(url));
     }
 
 

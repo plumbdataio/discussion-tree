@@ -37,6 +37,14 @@ import { getCliVerbosity } from "./cli-verbosity.ts";
 import { onBoardSettled, onNodeSettled } from "./checklist.ts";
 import { SUBMIT_DELIVERY_TIMEOUT_MS } from "./config.ts";
 import { buildNodePath } from "./helpers.ts";
+import {
+  applyAwaiting,
+  broadcastAwaitingChanged,
+  derivedNodeStatus,
+  openAwaitingIds,
+  parseAwaitingInput,
+  syncAwaitingNodeStatus,
+} from "./awaiting.ts";
 import { ensureBoardLogNode } from "./structure-log.ts";
 import { markWorkingFromUserSubmit } from "./activity.ts";
 import { watchCliInjectAck } from "./sessions.ts";
@@ -148,6 +156,18 @@ export function handlePostToNode(body: any) {
   // silently dropped one loses the link for good and tells nobody.
   const links = validateIssueIds(body.issue_ids);
   if (!links.ok) return { ok: false, error: links.error };
+  // Awaiting mark (broker/awaiting.ts): validated up front like the rest.
+  // "needs-reply" is no longer set by hand — it follows from a message that
+  // awaits the user's answer, so the two can't disagree.
+  const awaiting = parseAwaitingInput(body, body.board_id);
+  if (!awaiting.ok) return { ok: false, error: awaiting.error };
+  if (body.status === "needs-reply" && awaiting.awaits !== true) {
+    return {
+      ok: false,
+      error:
+        'status "needs-reply" is no longer set by hand: pass awaits_reply=true on the message that asks the user something, and the node shows needs-reply until that message is resolved.',
+    };
+  }
   // Posting on an issue's own thread implies the link (see handlePollMessages
   // for the user-side counterpart). Union rather than replace: a reply here can
   // still be about a second issue, and that link is the caller's to add.
@@ -172,21 +192,29 @@ export function handlePostToNode(body: any) {
   // place the link can be forgotten, and forgetting is the whole failure mode
   // this feature exists to fight.
   linkMessageToIssues(messageId, linkIds);
+  const resolvedElsewhere = applyAwaiting(messageId, awaiting);
 
   // 2. Status update + transition log (only when the status actually changed).
+  // A node holding awaiting-marked messages derives needs-reply from them.
   let statusChanged = false;
-  if (body.status) {
-    const cur = db
-      .prepare("SELECT status FROM nodes WHERE board_id = ? AND id = ?")
-      .get(body.board_id, body.node_id) as { status: string } | null;
-    const oldStatus = cur?.status;
-    if (oldStatus !== body.status) {
-      updateNodeStatus.run(body.status, body.board_id, body.node_id);
+  const curRow = db
+    .prepare("SELECT status FROM nodes WHERE board_id = ? AND id = ?")
+    .get(body.board_id, body.node_id) as { status: string } | null;
+  const effectiveStatus = derivedNodeStatus(
+    body.board_id,
+    body.node_id,
+    body.status,
+    curRow?.status,
+  );
+  if (effectiveStatus) {
+    const oldStatus = curRow?.status;
+    if (oldStatus !== effectiveStatus) {
+      updateNodeStatus.run(effectiveStatus, body.board_id, body.node_id);
       insertThread.run(
         body.board_id,
         body.node_id,
         "system",
-        `status_change:${oldStatus ?? "(unset)"}:${body.status}`,
+        `status_change:${oldStatus ?? "(unset)"}:${effectiveStatus}`,
         new Date().toISOString(),
       );
       statusChanged = true;
@@ -206,10 +234,19 @@ export function handlePostToNode(body: any) {
     broadcast(body.board_id, {
       type: "status-update",
       node_id: body.node_id,
-      status: body.status,
+      status: effectiveStatus,
     });
     // Per-node checklist nudge (no-op unless the board has a checklist node).
-    onNodeSettled(body.board_id, body.node_id, body.status);
+    onNodeSettled(body.board_id, body.node_id, effectiveStatus!);
+  }
+  // Messages this post resolved on OTHER nodes: their node status may change.
+  for (const loc of resolvedElsewhere) {
+    if (loc.board_id === body.board_id && loc.node_id === body.node_id) continue;
+    syncAwaitingNodeStatus(loc.board_id, loc.node_id);
+    broadcast(loc.board_id, { type: "thread-update", node_id: loc.node_id, source: "cc" });
+  }
+  if (awaiting.awaits === true || resolvedElsewhere.length > 0) {
+    broadcastAwaitingChanged();
   }
   const boardChange = syncBoardStatus(body.board_id);
   return boardChange
@@ -463,6 +500,11 @@ export function handlePollMessages(body: any) {
       // asking them to — everywhere else it takes CC noticing after the fact.
       const chatIssue = issueOfChatNode(m.board_id, m.node_id);
       if (chatIssue) linkMessageToIssues(m.thread_item_id, [chatIssue]);
+    }
+    // The agent's still-open questions on this node ride along, so the
+    // channel note can ask it to resolve them once the user has answered.
+    if ((kind === "user_input_relay" || kind === "map_chat") && m.node_id) {
+      m.open_awaiting_ids = openAwaitingIds(m.board_id, m.node_id);
     }
     markDelivered.run(m.id);
   }

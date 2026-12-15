@@ -98,7 +98,7 @@ describe("node status mutations broadcast and recompute board status", () => {
 
   test("status_change text format is exactly old:new", async () => {
     const { boardId, itemId } = await newSingleItemBoard("fmt");
-    await post(`${broker.url}/set-node-status`, {
+    await post(`${broker.url}/post-to-node`, { message: "question?", awaits_reply: true, issue_ids: [],
       board_id: boardId,
       node_id: itemId,
       status: "needs-reply",
@@ -114,7 +114,7 @@ describe("node status mutations broadcast and recompute board status", () => {
 
   test("post-to-node status broadcast lands in the timeline", async () => {
     const { boardId, itemId } = await newSingleItemBoard("ptb");
-    await post(`${broker.url}/post-to-node`, {
+    await post(`${broker.url}/post-to-node`, { awaits_reply: true,
       issue_ids: [],
       board_id: boardId,
       node_id: itemId,

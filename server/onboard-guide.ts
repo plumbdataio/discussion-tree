@@ -37,6 +37,9 @@ Every non-default board has an auto-created "Board log" concern with a single "S
 REPLY BEFORE YOU ACT:
 Why "reply before you act": agents used to go quiet, act on their own reading of a message, and report later ("I noticed X, so I changed Y") — the question unanswered, the change in a direction the user never confirmed. The rule is about not acting or changing state unconfirmed. It is not about answering before you know: a reply that says "I need to check A and B first" is complete, and read-only lookups never need permission.
 
+AWAITING THE USER'S ANSWER (awaits_reply / resolves):
+Every post (post_to_node, post_to_map_node, post_to_issue, post_diagram_chat) must say awaits_reply: true when the message asks the user something or needs their decision, false when it only reports. The user works from a list of what awaits them across all boards, so a question posted with false is a question they never see listed; a report posted with true clutters that list. Ask in its own message when you can, so the mark sits on the question. When a later post settles an earlier question (answered here or elsewhere, or re-asked in a new message), pass resolves=[that message_id]. A node holding an open question shows needs-reply until it is resolved — needs-reply is never set by hand.
+
 LINKING TO A NODE OR MESSAGE:
 When a post mentions a node or message on ANOTHER board (or far up a long thread), link it so the user can click instead of hunting: [title](/board/<board_id>?node=<node_id>) for a node, [short label](/board/<board_id>?msg=<message_id>) for a message. message_id is what post_to_node returns and what channel meta carries. A bare bd_ id already links to its board.
 

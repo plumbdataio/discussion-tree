@@ -9,6 +9,7 @@ import { useFavorited } from "../utils/favorites.ts";
 import { isUnreadThreadItem } from "../utils/threadSource.ts";
 import { SenderName } from "./SenderName.tsx";
 import { MessageActions } from "./MessageActions.tsx";
+import { AwaitingBadge, awaitingRowClass } from "./AwaitingBadge.tsx";
 
 // One rendered .thread-msg row, factored out and memoized so a parent
 // re-render (e.g. every textarea keystroke updating draft state) doesn't
@@ -65,7 +66,7 @@ function ThreadMessageImpl({
 
   return (
     <div
-      className={`thread-msg from-${item.source}${isUnread ? " unread" : ""}${isPinned ? " is-pinned" : ""}`}
+      className={`thread-msg from-${item.source}${isUnread ? " unread" : ""}${isPinned ? " is-pinned" : ""}${awaitingRowClass(item)}`}
       data-unread-id={isUnread ? item.id : undefined}
       data-thread-item-id={item.id}
     >
@@ -96,6 +97,7 @@ function ThreadMessageImpl({
           </span>
         )}
       </span>
+      <AwaitingBadge item={item} />
       <MDView text={item.text} />
     </div>
   );
@@ -120,7 +122,8 @@ export function sameRenderedThreadItem(a: ThreadItem, b: ThreadItem): boolean {
     a.read_at === b.read_at &&
     a.source === b.source &&
     a.sender_label === b.sender_label &&
-    a.created_at === b.created_at
+    a.created_at === b.created_at &&
+    (a.awaiting ?? null) === (b.awaiting ?? null)
   );
 }
 

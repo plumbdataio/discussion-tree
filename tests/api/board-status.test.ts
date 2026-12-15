@@ -138,7 +138,7 @@ describe("board status auto-rollup (discussing / settled)", () => {
     });
     expect(await getBoardStatus(id)).toBe("settled");
 
-    await post(`${broker.url}/set-node-status`, {
+    await post(`${broker.url}/post-to-node`, { message: "question?", awaits_reply: true, issue_ids: [],
       board_id: id,
       node_id: "i1",
       status: "needs-reply",

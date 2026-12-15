@@ -111,6 +111,26 @@ export function mergeBoardDelta(
     }
   }
 
+  // 2b. Awaiting marks: the only other field that changes on an existing row.
+  const aw = delta.awaiting_states;
+  if (aw) {
+    for (const [nodeId, items] of Object.entries(threads)) {
+      let copy: ThreadItem[] | null = null;
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        const server = (aw[String(it.id)] ?? null) as ThreadItem["awaiting"];
+        if ((it.awaiting ?? null) === server) continue;
+        if (it.id > seenUpTo && server === null) continue;
+        if (!copy) copy = touched.has(nodeId) ? items : items.slice();
+        copy[i] = { ...it, awaiting: server };
+      }
+      if (copy) {
+        threads[nodeId] = copy;
+        touched.add(nodeId);
+      }
+    }
+  }
+
   // 3. Node statuses (a post can move its node, e.g. needs-reply → discussing).
   let nodes: Node[] = view.nodes;
   const statuses = delta.node_statuses ?? {};
@@ -132,6 +152,7 @@ export function mergeBoardDelta(
     threads: _t,
     unread_ids: _u,
     node_statuses: _s,
+    awaiting_states: _aw,
     image_dims,
     ...rest
   } = delta;

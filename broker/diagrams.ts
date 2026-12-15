@@ -19,6 +19,7 @@ import {
 import { getContextUsage } from "./context-usage.ts";
 import { SUBMIT_DELIVERY_TIMEOUT_MS } from "./config.ts";
 import { validateMermaidSyntax } from "./mermaid-validate.ts";
+import { afterAwaitingPost, parseAwaitingInput } from "./awaiting.ts";
 
 // Synthetic node id for the diagram's right-side chat thread.
 export const DIAGRAM_CHAT_NODE = "__chat__";
@@ -117,7 +118,7 @@ export function getDiagramView(id: string) {
   if (!row) return null;
   const thread = db
     .prepare(
-      "SELECT id, board_id, node_id, source, text, created_at, read_at FROM thread_items WHERE board_id = ? AND node_id = ? ORDER BY id",
+      "SELECT id, board_id, node_id, source, text, created_at, read_at, awaiting, awaiting_resolved_at FROM thread_items WHERE board_id = ? AND node_id = ? ORDER BY id",
     )
     .all(id, DIAGRAM_CHAT_NODE);
   const sessionId = String((row as any).session_id ?? "");
@@ -351,6 +352,8 @@ export function handlePostDiagramChat(body: any) {
   if (!row) return { ok: false, error: "diagram not found" };
   const links = validateIssueIds(body?.issue_ids);
   if (!links.ok) return { ok: false, error: links.error };
+  const awaiting = parseAwaitingInput(body, id);
+  if (!awaiting.ok) return { ok: false, error: awaiting.error };
   // Clear the nag for this diagram — but only for a post that actually carries
   // a reply. Same rule as post_to_node: an empty post is not an answer.
   // Clearing also resets the streak so a later submission re-arms the nag even
@@ -374,6 +377,7 @@ export function handlePostDiagramChat(body: any) {
   );
   const messageId = Number(inserted.lastInsertRowid);
   linkMessageToIssues(messageId, links.ids);
+  afterAwaitingPost(messageId, awaiting);
   broadcast(id, {
     type: "thread-update",
     node_id: DIAGRAM_CHAT_NODE,

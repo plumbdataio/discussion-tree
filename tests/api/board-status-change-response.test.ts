@@ -91,7 +91,7 @@ describe("board_status_changed in mutation responses", () => {
     });
     const r = await post<{
       board_status_changed?: { from: string; to: string };
-    }>(`${broker.url}/set-node-status`, {
+    }>(`${broker.url}/post-to-node`, { message: "question?", awaits_reply: true, issue_ids: [],
       board_id: id,
       node_id: "i1",
       status: "needs-reply",

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { PreviewModal } from "./PreviewModal.tsx";
+import { AwaitingBadge, awaitingRowClass } from "./AwaitingBadge.tsx";
 import { Link2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Node, ThreadItem } from "../../shared/types.ts";
@@ -132,7 +133,7 @@ export function NodeModal({
                 return (
                   <div
                     key={it.id}
-                    className={`node-modal-msg from-${it.source}`}
+                    className={`node-modal-msg from-${it.source}${awaitingRowClass(it)}`}
                     data-thread-item-id={it.id}
                   >
                     <div className="modal-who-row">
@@ -142,6 +143,7 @@ export function NodeModal({
                           {formatThreadTimestamp(it.created_at)}
                         </span>
                       </div>
+                      <AwaitingBadge item={it} />
                       <span className="modal-msg-actions">
                         <MessageActions
                           threadItemId={it.id}

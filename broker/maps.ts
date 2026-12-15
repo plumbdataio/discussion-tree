@@ -64,6 +64,7 @@ import {
 import { broadcast, broadcastToAll } from "./ws.ts";
 import { linkMessageToIssues, validateIssueIds } from "./issues.ts";
 import { PUBLIC_URL, SUBMIT_DELIVERY_TIMEOUT_MS } from "./config.ts";
+import { afterAwaitingPost, parseAwaitingInput } from "./awaiting.ts";
 
 const KINDS = new Set(["question", "idea", "research", "note", "selection"]);
 function normKind(k: unknown): string {
@@ -549,6 +550,8 @@ export function handlePostToMapNode(body: any) {
   if (!message.trim()) return { ok: false, error: "message required" };
   const links = validateIssueIds(issueIds);
   if (!links.ok) return { ok: false, error: links.error };
+  const awaiting = parseAwaitingInput(body, mapId);
+  if (!awaiting.ok) return { ok: false, error: awaiting.error };
   // A real reply to a real node clears its nag (the general chat is never
   // tracked, so nothing to clear there). Same rule as post_to_node: a non-empty
   // message counts, and clearing resets the streak so a later submission
@@ -575,6 +578,7 @@ export function handlePostToMapNode(body: any) {
   );
   const messageId = Number(inserted.lastInsertRowid);
   linkMessageToIssues(messageId, links.ids);
+  afterAwaitingPost(messageId, awaiting);
   broadcast(mapId, { type: "thread-update", node_id: nodeId, source: "cc" });
   return { ok: true, message_id: messageId };
 }

@@ -298,6 +298,17 @@ export function getBoardThreadDelta(
   const unread_ids = (
     _unreadIdsStmt.all(boardId) as { id: number }[]
   ).map((r) => r.id);
+  // Awaiting marks change on EXISTING rows (a question gets resolved), which
+  // the id-based delta above never re-sends — so every marked row's state
+  // rides along (few rows: only messages that asked the user something).
+  const awaiting_states: Record<string, string> = {};
+  for (const r of db
+    .prepare(
+      "SELECT id, awaiting FROM thread_items WHERE board_id = ? AND awaiting IS NOT NULL",
+    )
+    .all(boardId) as { id: number; awaiting: string }[]) {
+    awaiting_states[r.id] = r.awaiting;
+  }
   const node_statuses: Record<string, string> = {};
   for (const r of _nodeStatusStmt.all(boardId) as {
     id: string;
@@ -310,6 +321,7 @@ export function getBoardThreadDelta(
     threads,
     image_dims: collectImageDims(threads.map((t) => t.text)),
     unread_ids,
+    awaiting_states,
     node_statuses,
     ...boardOwnerFields(board),
   };

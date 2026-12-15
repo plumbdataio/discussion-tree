@@ -518,6 +518,14 @@ try {
 // passed to /notify-session (e.g. "sentry-relay"). NULL for every other source.
 // thread_items has no metadata column, so the label gets its own.
 safeAlter("ALTER TABLE thread_items ADD COLUMN sender_label TEXT");
+// "Awaiting the user's answer" mark on a CC message (broker/awaiting.ts):
+// NULL = no mark (a report, or posted before the mark existed), 'open' = the
+// message asks the user something, 'answered' = resolved by a later CC post or
+// by the user in the UI. Nullable on purpose: the agent-facing tools require
+// the choice for every NEW post, old rows simply stay unmarked.
+safeAlter("ALTER TABLE thread_items ADD COLUMN awaiting TEXT");
+safeAlter("ALTER TABLE thread_items ADD COLUMN awaiting_resolved_at TEXT");
+safeAlter("ALTER TABLE thread_items ADD COLUMN awaiting_resolved_by TEXT");
 
 db.run(`
   CREATE TABLE IF NOT EXISTS pending_messages (

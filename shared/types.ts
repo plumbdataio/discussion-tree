@@ -178,7 +178,13 @@ export interface ThreadItem {
   read_at?: string | null;
   // source="external" only: the relay's sanitized label (e.g. "sentry-relay").
   sender_label?: string | null;
+  // CC messages only: does it wait on the user's answer? null/absent = no mark
+  // (a report, or posted before the mark existed). See broker/awaiting.ts.
+  awaiting?: AwaitingState | null;
+  awaiting_resolved_at?: string | null;
 }
+
+export type AwaitingState = "open" | "answered";
 
 // --- Maps (divergent-discussion mind-map) ---
 //
@@ -704,6 +710,9 @@ export interface BoardThreadDelta
   threads: ThreadItem[];
   // Every still-unread item (read_at NULL) of an unread-capable source.
   unread_ids: number[];
+  // id -> state of every awaiting-marked row (rows that asked the user
+  // something); absent from old brokers.
+  awaiting_states?: Record<string, AwaitingState>;
   // Status of every live node on the board.
   node_statuses: Record<string, string>;
 }
